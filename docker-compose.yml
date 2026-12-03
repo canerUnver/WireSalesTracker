@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sales}
+      POSTGRES_USER: ${DB_USERNAME:-sales}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sales}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Docker's default /dev/shm is 64 MB; parallel hash joins on the mock data set need more.
+    shm_size: 512mb
+    # Dev tuning for a ~4-8 GB Docker VM; measure real query plans, not defaults.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - track_io_timing=on
+      - -c
+      - log_min_duration_statement=250
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    # Redis only holds TTL'd data (rate-limit counters, user cache, reference-data cache); refresh tokens live in
+    # PostgreSQL, so losing Redis is safe. volatile-lru evicts only keys that have a TTL (least recently used first)
+    # once 256 MB is reached; keys without a TTL are never evicted. No persistence (no AOF, no RDB snapshots).
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru", "--appendonly", "no", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  pgdata:

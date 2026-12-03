@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tel Satış – UX v2 prototipi (Bugün, sayfalama, tarih seçici, müşteriler)</title>
+<style>
+:root{
+  --c-brand:#26418F;--c-accent:#2F80ED;--c-danger:#D41920;--c-warn:#FFC83D;--c-ink:#13213C;--c-muted:#50607A;
+  --c-bg:#F3F7FC;--c-surface:#fff;--c-line:#D9E2EF;--c-accent-soft:#E6F0FD;--c-danger-soft:#FDE8E9;--c-warn-soft:#FFF4D6;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--r:12px;--tap:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 var(--font);color:var(--c-ink);background:var(--c-bg)}
+a{color:var(--c-accent)}
+button{font:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.small{font-size:14px;color:var(--c-muted)}
+.red{color:var(--c-danger)}
+/* demo switcher (not part of the app) */
+.demo{position:sticky;top:0;z-index:50;background:#13213C;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.demo b{margin-right:6px}
+.demo button{min-height:36px;border:1px solid #50607A;background:transparent;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer}
+.demo button[aria-pressed=true]{background:#fff;color:#13213C}
+/* shell */
+.shell{display:flex;min-height:100vh}
+.side{width:240px;flex:none;background:var(--c-brand);color:#fff;padding:16px 12px;position:sticky;top:44px;height:calc(100vh - 44px)}
+.side .logo{font-weight:800;margin:4px 8px 20px}
+.side a{display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:0 12px;border-radius:10px;color:#fff;text-decoration:none;margin-bottom:4px}
+.side a.on{background:#fff;color:var(--c-brand);font-weight:600}
+.side .bdg{margin-left:auto}
+main{flex:1;min-width:0;padding:24px 32px 120px}
+.page{max-width:1200px}
+.page.narrow{max-width:880px}
+.top{display:flex;justify-content:flex-end;margin-bottom:8px}
+.me{display:flex;align-items:center;gap:8px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--c-brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.tabs{display:none}
+h1{font-size:28px;margin:0}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.sub{color:var(--c-muted);margin-top:2px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);padding:0 16px;border-radius:10px;border:2px solid var(--c-brand);background:#fff;color:var(--c-brand);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.primary{background:var(--c-brand);color:#fff}
+.btn.text{border-color:transparent;background:transparent;padding:0 8px}
+.btn.danger-text{border-color:transparent;background:transparent;color:var(--c-danger);padding:0 8px}
+.btn.block{width:100%}
+.btn:focus-visible,.in:focus-visible,.chip:focus-visible,.cal button:focus-visible{outline:3px solid var(--c-accent);outline-offset:2px}
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.b-red{background:var(--c-danger-soft);color:#A3121A}
+.b-amber{background:var(--c-warn-soft);color:var(--c-ink)}
+.b-blue{background:var(--c-accent-soft);color:var(--c-brand)}
+.b-outline{border:1.5px solid var(--c-accent);color:var(--c-brand)}
+.b-grey{background:#EEF1F5;color:var(--c-muted)}
+.count{min-width:28px;height:28px;border-radius:14px;display:inline-grid;place-items:center;font-size:14px;font-weight:700;padding:0 8px}
+.count.r{background:var(--c-danger);color:#fff}.count.a{background:var(--c-warn);color:var(--c-ink)}.count.b{background:var(--c-accent-soft);color:var(--c-brand)}.count.g{background:#EEF1F5;color:var(--c-muted)}
+/* cards */
+.card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+/* Bugün */
+.strip-h{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
+.strip-h h2{font-size:17px;margin:0}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.tile{display:block;background:#fff;border:1px solid var(--c-line);border-left:5px solid var(--c-accent);border-radius:var(--r);padding:12px 14px;color:inherit;text-decoration:none;min-height:var(--tap)}
+.tile.red{border-left-color:var(--c-danger)}.tile.amber{border-left-color:var(--c-warn)}.tile.grey{border-left-color:var(--c-line)}
+.tile .l{font-size:14px;color:var(--c-muted)}
+.tile .v{font-size:clamp(22px,2.4vw,32px);font-weight:700;white-space:nowrap;line-height:1.2;margin-top:2px}
+.tile .v small{font-size:.6em;font-weight:600;color:var(--c-muted);margin-right:2px}
+.tile .s{font-size:14px;color:var(--c-muted)}
+.team li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:var(--tap);border-top:1px solid var(--c-line);padding:6px 0}
+.team li:first-child{border-top:0}
+.team ul{list-style:none;margin:0;padding:0}
+.work{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
+.work a{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap);padding:0 12px;background:#fff;border:1px solid var(--c-line);border-radius:22px;color:var(--c-ink);text-decoration:none;font-weight:600}
+.work a .n{font-variant-numeric:tabular-nums}
+.work .lbl{font-weight:700;margin-right:4px}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--c-line);cursor:pointer}
+.row:first-child{border-top:0}
+.row .t{font-weight:700;font-size:17px}
+.row .t span{font-weight:400;color:var(--c-muted);font-size:15px}
+.row .m{font-size:15px;color:var(--c-muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.row .amt{text-align:right}
+.row .amt b{display:block;font-size:17px}
+.row .acts{display:flex;gap:4px;justify-content:flex-end}
+.more{margin-top:8px}
+.sect-err{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--c-danger-soft);border-radius:10px;padding:8px 12px}
+/* forms */
+label.f{display:block;font-weight:600;margin-bottom:4px}
+.in{width:100%;min-height:48px;border:1.5px solid #AEBBD0;border-radius:10px;padding:0 12px;font:inherit;background:#fff;color:var(--c-ink)}
+.in.err{border-color:var(--c-danger)}
+.hint{font-size:14px;color:var(--c-muted);margin-top:4px}
+.errtxt{font-size:14px;color:var(--c-danger);margin-top:4px;font-weight:600}
+.errtxt:before{content:"! "}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{margin-bottom:16px}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:var(--tap);padding:0 16px;border-radius:22px;border:1.5px solid var(--c-line);background:#fff;color:var(--c-ink);font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:#fff}
+.fchip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 12px;border-radius:18px;background:var(--c-accent-soft);color:var(--c-brand);font-weight:600;font-size:15px}
+.fchip button{border:0;background:transparent;color:var(--c-brand);width:36px;height:36px;cursor:pointer;font-size:18px}
+/* date field */
+.df{position:relative}
+.df .in{padding-right:52px;font-variant-numeric:tabular-nums}
+.df .calbtn{position:absolute;right:2px;top:2px;width:var(--tap);height:var(--tap);border:0;background:transparent;cursor:pointer;color:var(--c-brand);border-radius:8px}
+.pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--c-line);border-radius:var(--r);box-shadow:0 10px 30px rgba(19,33,60,.18);padding:12px}
+.pop[hidden]{display:none}
+.cal{width:300px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-h b{font-size:17px}
+.cal-h button,.cal-f button{min-width:var(--tap);min-height:var(--tap);border:0;background:transparent;color:var(--c-brand);font-weight:700;cursor:pointer;border-radius:8px;font-size:16px}
+.cal table{border-collapse:collapse;width:100%}
+.cal th{font-size:13px;color:var(--c-muted);font-weight:600;height:28px}
+.cal td{padding:1px;text-align:center}
+.cal td button{width:40px;height:40px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--c-ink);font-variant-numeric:tabular-nums}
+.cal td button:hover{background:var(--c-accent-soft)}
+.cal td button.today{box-shadow:inset 0 0 0 2px var(--c-accent)}
+.cal td button.sel{background:var(--c-brand);color:#fff}
+.cal td button.inr{background:var(--c-accent-soft);border-radius:0}
+.cal td button:disabled{color:#9AA6B8;text-decoration:line-through;cursor:not-allowed;background:transparent}
+.cal .out{visibility:hidden}
+.cal-f{display:flex;justify-content:space-between;border-top:1px solid var(--c-line);margin-top:6px;padding-top:4px}
+.cal-two{display:flex;gap:16px}
+.range-sum{font-size:14px;color:var(--c-muted);margin-top:6px}
+/* table */
+.tbl-wrap{overflow-x:auto;padding:0}
+table.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:14px;color:var(--c-muted);text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--c-line);white-space:nowrap}
+.tbl th button{border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;min-height:36px;padding:0;display:inline-flex;gap:4px;align-items:center}
+.tbl th[aria-sort=ascending] button,.tbl th[aria-sort=descending] button{color:var(--c-brand)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--c-line);vertical-align:top}
+.tbl tr:hover td{background:#F8FAFD}
+.tbl .rt{text-align:right}
+.list-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 12px 0}
+.filters{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:8px}
+.ph-only{display:none}
+/* pagination */
+.pg{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px}
+.pg ol{list-style:none;display:flex;gap:4px;margin:0;padding:0;align-items:center}
+.pg ol button,.pg .nav{min-width:var(--tap);min-height:var(--tap);border:1.5px solid var(--c-line);background:#fff;border-radius:10px;cursor:pointer;font-weight:600;color:var(--c-ink);padding:0 10px}
+.pg ol button[aria-current=page]{background:var(--c-brand);border-color:var(--c-brand);color:#fff}
+.pg .gap{padding:0 4px;color:var(--c-muted)}
+.pg .size{display:flex;align-items:center;gap:8px}
+.pg .size select{min-height:var(--tap);border:1.5px solid #AEBBD0;border-radius:10px;padding:0 8px;font:inherit}
+.pg-ph{display:none}
+.section-title{font-size:22px;margin:32px 0 8px}
+.note{background:var(--c-warn-soft);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:16px}
+.fab{display:none}
+/* sheet (phone filter) */
+.sheet-bg{position:fixed;inset:0;background:rgba(19,33,60,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:20px}
+
+/* ---------- phone ---------- */
+@media (max-width:767px){
+  .side{display:none}
+  main{padding:12px 16px 140px}
+  h1{font-size:24px}
+  .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--c-line);z-index:40}
+  .tabs a{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--c-muted);text-decoration:none;position:relative}
+  .tabs a.on{color:var(--c-brand);font-weight:700;box-shadow:inset 0 3px 0 var(--c-brand)}
+  .tabs .bdg{position:absolute;top:4px;left:calc(50% + 4px)}
+  .strip{grid-template-columns:1fr 1fr;gap:8px}
+  .row{grid-template-columns:1fr auto;}
+  .row .amt{grid-column:1;grid-row:4;text-align:left;display:flex;gap:8px;align-items:baseline}
+  .row .amt b{display:inline;font-size:16px}
+  .row .acts{grid-column:2;grid-row:4}
+  .row .t{font-size:16px}
+  .ph .desk{display:none}
+  .fab{display:inline-flex;position:fixed;right:16px;bottom:76px;z-index:41;border-radius:28px;box-shadow:0 6px 16px rgba(19,33,60,.25)}
+  .filters{display:none}
+  .ph-only{display:block}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{padding:12px;border-bottom:1px solid var(--c-line)}
+  .tbl td{border:0;padding:0}
+  .tbl td.hide-ph{display:none}
+  .tbl td .ph-meta{display:block}
+  .pg-desk{display:none}
+  .pg-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px}
+  .pop.cal-pop{position:fixed;left:0;right:0;bottom:0;top:auto;border-radius:16px 16px 0 0;padding:16px}
+  .cal{width:100%}
+  .cal td button{width:100%;height:44px}
+  .cal-two .cal:nth-child(2){display:none}
+}
+@media (min-width:768px){ .ph-meta{display:none} }
+</style>
+</head>
+<body>
+
+<div class="demo" role="toolbar" aria-label="Prototip görünümü (uygulamanın parçası değil)">
+  <b>Prototip:</b>
+  <button data-view="rep" aria-pressed="true">Bugün – temsilci</button>
+  <button data-view="mgr" aria-pressed="false">Bugün – yönetici</button>
+  <button data-view="cust" aria-pressed="false">Müşteriler (filtre, sıralama, sayfalama)</button>
+  <button data-view="dates" aria-pressed="false">Tarih seçici</button>
+</div>
+
+<div class="shell">
+  <nav class="side" aria-label="Ana menü">
+    <div class="logo">TS&nbsp; Tel Satış</div>
+    <a href="#" class="on" data-nav="today">📅 Bugün <span class="count r bdg">431</span></a>
+    <a href="#">📄 Teklifler</a>
+    <a href="#" data-nav="cust">👤 Müşteriler</a>
+    <a href="#">📊 Raporlar</a>
+    <a href="#" class="mgr-only" hidden>✓ Onaylar <span class="count a bdg">359</span></a>
+  </nav>
+
+  <main>
+    <div class="top"><div class="me"><span class="av">D</span> Deneme</div></div>
+
+    <!-- ===================== BUGÜN ===================== -->
+    <section id="v-today" class="page narrow">
+      <div class="ph">
+        <div><h1>Bugün</h1><div class="sub">14 Kasım 2026, Cumartesi</div></div>
+        <a class="btn primary desk" href="#">+ Yeni teklif</a>
+      </div>
+
+      <!-- manager strip -->
+      <div class="mgr-only" hidden>
+        <div class="strip-h"><h2>Bu hafta</h2><span class="small">10–16 Kasım 2026</span></div>
+        <div class="strip">
+          <a class="tile" href="#"><div class="l">Kazanılan ton</div><div class="v num"><small>≥</small>1.245,5 t</div></a>
+          <a class="tile grey" href="#"><div class="l">Açık teklif tonu</div><div class="v num"><small>≥</small>1.773.669,1 t</div></a>
+          <a class="tile amber" href="#"><div class="l">Onay bekleyen fiyat</div><div class="v num">359</div><div class="s">teklif</div></a>
+          <a class="tile red" href="#"><div class="l">Kaçan ton</div><div class="v num"><small>≥</small>2.881,9 t</div></a>
+        </div>
+        <div class="card team">
+          <div class="card-h"><h2>Ekip</h2></div>
+          <ul>
+            <li><span><b class="num">359</b> teklif fiyat onayı bekliyor</span><a class="btn" href="#">Onaylara git</a></li>
+            <li><span><b class="num red">▲ 4.210</b> teklifin takibi gecikti</span><a class="btn text" href="#">Takip disiplini ›</a></li>
+            <li><span><b class="num">4.299</b> sipariş kesinleşmeyi bekliyor</span><a class="btn text" href="#">Listeyi gör ›</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <nav class="work" aria-label="Bugünün işi">
+        <span class="lbl">Bugünün işi:</span>
+        <a href="#s-due"><span class="count r n">431</span> aranacak</a>
+        <a href="#s-soon"><span class="count a n">3</span> süresi bitiyor</a>
+        <a href="#s-orders"><span class="count b n">4</span> sipariş bekliyor</a>
+        <a href="#s-exp"><span class="count g n">2</span> süresi doldu</a>
+      </nav>
+
+      <section class="card" id="s-due" aria-labelledby="h-due">
+        <div class="card-h"><h2 id="h-due">Aranacaklar <span class="count r">431</span></h2><span class="small">en çok geciken önce</span></div>
+        <ul class="rows" id="due-rows"></ul>
+        <a class="btn block more" href="#">Tümünü gör (431) ›</a>
+      </section>
+
+      <section class="card" id="s-soon" aria-labelledby="h-soon">
+        <div class="card-h"><h2 id="h-soon">Süresi bitmek üzere <span class="count a">3</span></h2></div>
+        <ul class="rows">
+          <li class="row">
+            <div><div class="t">Novak Industrial EOOD <span>Bulgaristan</span></div>
+              <div class="m">Q-2026-87612 · Siyah tavlı tel +4 kalem <span class="badge b-amber">Pazarlıkta</span></div>
+              <div class="m"><span class="badge b-amber">⏳ Geçerlilik 2 gün kaldı (16.11.2026)</span> · Sonraki takip 18.11.2026</div></div>
+            <div class="amt num"><b>338.165 EUR</b><span class="small">374,9 t</span></div>
+            <div class="acts"><button class="btn">Takip gir</button></div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="s-orders" aria-labelledby="h-orders">
+        <div class="card-h"><h2 id="h-orders">Kesinleşmeyi bekleyen siparişler <span class="count b">4</span></h2></div>
+        <p class="small" style="margin:0 0 4px">Proforma, peşinat veya akreditif eksik.</p>
+        <ul class="rows">
+          <li class="row">
+            <div><div class="t">Adriatic Agro d.o.o. <span>Hırvatistan</span></div>
+              <div class="m">Q-2026-30365 · 18 gün önce kazanıldı <span class="badge b-red">▲ Gecikti</span></div>
+              <div class="m"><span class="badge b-grey">Proforma yok</span><span class="badge b-amber">Peşinat bekleniyor</span></div></div>
+            <div class="amt num"><b>126.234 EUR</b><span class="small">118,9 t</span></div>
+            <div class="acts"><button class="btn">Sipariş bilgisi gir</button></div>
+          </li>
+          <li class="row">
+            <div><div class="t">Nile Fencing S.p.A. <span>İtalya</span></div>
+              <div class="m">Q-2026-81102 · 4 gün önce kazanıldı</div>
+              <div class="m"><span class="badge b-amber">Akreditif bekleniyor</span></div></div>
+            <div class="amt num"><b>347.928 USD</b><span class="small">406,9 t</span></div>
+            <div class="acts"><button class="btn">Sipariş bilgisi gir</button></div>
+          </li>
+        </ul>
+        <a class="btn block more" href="#">Tümünü gör (4) ›</a>
+      </section>
+
+      <section class="card" id="s-exp" aria-labelledby="h-exp">
+        <div class="card-h"><h2 id="h-exp">Süresi doldu (son 7 gün) <span class="count g">2</span></h2></div>
+        <ul class="rows">
+          <li class="row">
+            <div><div class="t">Mega Steel LLC <span>Ürdün</span></div>
+              <div class="m">Q-2026-76882 · Galvaniz tel +3 kalem <span class="badge b-red">▲ Süresi doldu</span></div>
+              <div class="m">Geçerlilik 11.11.2026 bitti · hiç aranmadı</div></div>
+            <div class="amt num"><b>87.041 USD</b><span class="small">77,4 t</span></div>
+            <div class="acts"><button class="btn">Revize et</button><button class="btn danger-text">Kaybedildi olarak kapat</button></div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" aria-label="Hata durumu örneği">
+        <p class="small" style="margin-top:0">Örnek: bir bölüm yüklenemezse yalnızca o bölüm hata gösterir.</p>
+        <div class="sect-err"><span><b>Kesinleşmeyi bekleyen siparişler:</b> Bu bölüm yüklenemedi.</span><button class="btn">Tekrar dene</button></div>
+      </section>
+      <a class="btn primary fab" href="#">+ Yeni teklif</a>
+    </section>
+
+    <!-- ===================== MÜŞTERİLER ===================== -->
+    <section id="v-cust" class="page" hidden>
+      <div class="ph"><h1>Müşteriler</h1><a class="btn primary" href="#">Yeni müşteri</a></div>
+      <div class="fld"><label class="f" for="cq">Müşteri adı yazın (en az 2 harf)</label><input id="cq" class="in" type="search"></div>
+
+      <div class="filters">
+        <div><label class="f" for="f1">Ülke</label><select id="f1" class="in"><option>Tümü</option><option selected>Almanya</option><option>Romanya</option><option>Irak</option></select></div>
+        <div><label class="f" for="f2">Segment</label><select id="f2" class="in"><option>Tümü</option><option selected>Bayi / distribütör</option><option>Çit montajcısı</option><option>Müteahhit / proje</option><option>Tarım</option><option>Üretici</option><option>Perakende</option><option>Diğer</option></select></div>
+        <div class="mgr-only" hidden><label class="f" for="f3">Satış temsilcisi</label><select id="f3" class="in"><option>Tüm satış temsilcileri</option><option>Can Kılıç</option></select></div>
+        <div><label class="f" for="f4">Son teklif</label><select id="f4" class="in"><option>Tümü</option><option>Son 30 gün</option><option>Son 90 gün</option><option>6 aydan eski</option><option>Hiç teklif yok</option></select></div>
+        <div><label class="f" for="f5">Açık teklif</label><select id="f5" class="in"><option>Tümü</option><option>Var</option><option>Yok</option></select></div>
+      </div>
+      <div class="ph-only">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn" id="open-filter" style="flex:1">Filtrele (2)</button>
+          <select class="in" aria-label="Sırala" style="flex:1"><option>Ada göre</option><option>Son teklif</option><option>Son sipariş</option><option>Açık teklif</option><option>Son 12 ay ton</option></select>
+          <button class="btn" aria-label="Sıralama yönü: artan">▲</button>
+        </div>
+      </div>
+      <div class="chips" style="margin-bottom:12px;align-items:center">
+        <span class="fchip">Ülke: Almanya <button aria-label="Ülke filtresini kaldır">×</button></span>
+        <span class="fchip">Segment: Bayi / distribütör <button aria-label="Segment filtresini kaldır">×</button></span>
+        <a href="#" class="btn text">Filtreleri temizle</a>
+      </div>
+
+      <div class="card tbl-wrap">
+        <div class="list-h"><b>Müşteri listesi</b><span class="small num" id="range-top">1–50 / 128 kayıt</span></div>
+        <table class="tbl">
+          <thead><tr>
+            <th aria-sort="ascending"><button>Firma ▲</button></th>
+            <th aria-sort="none"><button>Ülke</button></th>
+            <th class="mgr-only" hidden aria-sort="none"><button>Satış temsilcisi</button></th>
+            <th class="rt" aria-sort="none"><button>Açık teklif</button></th>
+            <th aria-sort="none"><button>Son teklif</button></th>
+            <th aria-sort="none"><button>Son sipariş</button></th>
+            <th class="rt" aria-sort="none"><button>Son 12 ay</button></th>
+          </tr></thead>
+          <tbody id="cust-rows"></tbody>
+        </table>
+        <nav class="pg pg-desk" aria-label="Müşteri listesi sayfaları">
+          <span class="small num" id="range-bot">1–50 / 128 kayıt</span>
+          <ol id="pg-nums"></ol>
+          <span class="size"><label for="psize" class="small">Sayfada:</label><select id="psize"><option>25</option><option selected>50</option><option>100</option></select></span>
+        </nav>
+        <nav class="pg-ph" aria-label="Müşteri listesi sayfaları (telefon)">
+          <button class="nav btn" id="ph-prev" hidden>‹ Önceki</button>
+          <span class="num" id="ph-lbl">Sayfa 1 / 3</span>
+          <button class="nav btn" id="ph-next">Sonraki ›</button>
+        </nav>
+      </div>
+      <p class="small">Sayfa, sıralama ve filtreler adres çubuğunda tutulur: <code id="url">/customers?country=DE&amp;segment=DISTRIBUTOR&amp;page=1</code></p>
+    </section>
+
+    <!-- ===================== TARİH SEÇİCİ ===================== -->
+    <section id="v-dates" class="page narrow" hidden>
+      <div class="ph"><div><h1>Tarih alanları</h1><div class="sub">Tarayıcı dili ne olursa olsun gün.ay.yıl ve Türkçe takvim</div></div></div>
+      <div class="note">Yazarak girin (ör. <b>14112026</b>, <b>14/11/26</b>) ya da takvim düğmesine basın. Seçilemeyen günler gri ve üstü çizili; nedeni üzerine gelince yazar.</div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px">Yeni teklif – ilgili tarihler</h2>
+        <div class="fld" data-df="inq" data-label="Talep tarihi" data-min="-14" data-max="0" data-minr="en fazla 14 gün öncesi girilebilir" data-maxr="ileri tarihli olamaz" data-val="2026-11-10">
+          <label class="f">Talep tarihi</label>
+          <div class="hint">Müşterinin talebi ne zaman geldi? En erken 31.10.2026, en geç bugün.</div>
+        </div>
+        <div class="fld" data-df="sent" data-label="Müşteriye gönderdiğiniz tarih" data-min="anchor:inq" data-max="0" data-minr="talep tarihinden önce olamaz" data-maxr="ileri tarihli olamaz" data-val="2026-11-12">
+          <label class="f">Müşteriye gönderdiğiniz tarih</label>
+          <div class="hint" id="sent-hint">En erken talep tarihi (10.11.2026), en geç bugün.</div>
+        </div>
+        <div class="fld" data-df="next" data-label="İlk takip tarihi" data-min="0" data-max="" data-minr="geçmiş bir gün olamaz" data-val="">
+          <label class="f">İlk takip tarihi</label>
+          <div class="hint">Boş bırakırsanız 3 iş günü sonrası atanır.</div>
+        </div>
+        <p class="small">Kurallar <code>docs/features/date-rules.md</code> dosyasından gelir; burada örnek olarak talep ≤ gönderim ≤ bugün gösterilir. Talep tarihini gönderimden sonraya alırsanız gönderim alanı silinmez, kırmızı olur ve nedenini söyler.</p>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px">Takip gir – bir sonraki takip</h2>
+        <div class="chips" style="margin-bottom:8px" id="quick">
+          <button class="chip" data-add="1">Yarın</button>
+          <button class="chip" data-add="3">3 gün sonra</button>
+          <button class="chip" data-add="7">1 hafta sonra</button>
+        </div>
+        <div class="fld" data-df="fu" data-label="Bir sonraki takip" data-min="0" data-max="2026-11-20" data-minr="geçmiş bir gün olamaz" data-maxr="teklifin geçerlilik sonundan (20.11.2026) sonra olamaz" data-val="">
+          <label class="f">Bir sonraki takip</label>
+          <div class="hint">Geçerlilik sonuna kadar: 20.11.2026.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px">Rapor – Tarih seç</h2>
+        <div class="chips" style="margin-bottom:12px">
+          <button class="chip" aria-pressed="false">Bu hafta</button><button class="chip" aria-pressed="false">Bu ay</button><button class="chip" aria-pressed="false">Geçen ay</button><button class="chip" aria-pressed="false">Bu yıl</button><button class="chip" aria-pressed="true">Tarih seç</button>
+        </div>
+        <div id="range"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:8px">Sayfalama bileşeni</h2>
+        <p class="small" style="margin-top:0">Masaüstü (büyük ekran) ve telefon görünümü; ekranı daraltarak ikisini de görün.</p>
+        <nav class="pg pg-desk" aria-label="Kaçan satışlar sayfaları" style="padding:0">
+          <span class="small num">51–100 / 3.719 kayıt</span>
+          <ol><li><button class="nav">‹ Önceki</button></li><li><button>1</button></li><li><button aria-current="page">2</button></li><li><button>3</button></li><li><button>4</button></li><li class="gap">…</li><li><button>75</button></li><li><button class="nav">Sonraki ›</button></li></ol>
+          <span class="size"><label class="small" for="ps2">Sayfada:</label><select id="ps2"><option>25</option><option selected>50</option><option>100</option></select></span>
+        </nav>
+        <nav class="pg-ph" aria-label="Kaçan satışlar sayfaları (telefon)" style="padding:0">
+          <button class="nav btn">‹ Önceki</button><span class="num">Sayfa 2 / 75</span><button class="nav btn">Sonraki ›</button>
+        </nav>
+        <p class="small ph-only">51–100 / 3.719 kayıt</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Ana menü (telefon)">
+  <a href="#" class="on">📅<span>Bugün</span><span class="count r bdg" style="font-size:12px;height:20px;min-width:20px">431</span></a>
+  <a href="#">📄<span>Teklifler</span></a>
+  <a href="#">👤<span>Müşteriler</span></a>
+  <a href="#">📊<span>Raporlar</span></a>
+  <a href="#" class="mgr-only" hidden>✓<span>Onaylar</span></a>
+</nav>
+
+<div class="sheet-bg" id="fsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fs-h">
+    <h3 id="fs-h">Filtrele</h3>
+    <div class="fld"><label class="f" for="pf1">Ülke</label><select id="pf1" class="in"><option>Tümü</option><option selected>Almanya</option></select></div>
+    <div class="fld"><label class="f" for="pf2">Segment</label><select id="pf2" class="in"><option>Tümü</option><option selected>Bayi / distribütör</option></select></div>
+    <div class="fld"><label class="f" for="pf4">Son teklif</label><select id="pf4" class="in"><option>Tümü</option><option>Son 30 gün</option><option>Son 90 gün</option><option>6 aydan eski</option><option>Hiç teklif yok</option></select></div>
+    <div class="fld"><label class="f" for="pf5">Açık teklif</label><select id="pf5" class="in"><option>Tümü</option><option>Var</option><option>Yok</option></select></div>
+    <button class="btn primary block" id="close-filter">Sonuçları göster (128)</button>
+    <button class="btn text block" id="close-filter2" style="margin-top:8px">Filtreleri temizle</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- demo data ---------- */
+  var due=[
+    ['Khalil Distribution LLC','Suudi Arabistan','Q-2026-76411','Siyah tavlı tel +4 kalem','Pazarlıkta',21,'bugün bitiyor','239.566 EUR','223,8 t',false],
+    ['Fernandez Trading S.R.L.','Romanya','Q-2026-75474','Siyah tavlı tel +2 kalem','Gönderildi',20,'5 gün kaldı','110.229 USD','96,9 t',true],
+    ['Trans Products Ltd','Gana','Q-2026-72394 / R2','Galvaniz tel','Pazarlıkta',20,'5 gün kaldı','12.588 USD','12,0 t',false],
+    ['Mediterra Solutions B.V.','Hollanda','Q-2026-72648','Siyah tavlı tel','Gönderildi',20,'bugün bitiyor','9.429 USD','10,4 t',false],
+    ['Ionescu Fence Sp. z o.o.','Polonya','Q-2026-75868','Kaynaklı rulo çit +5 kalem','Pazarlıkta',19,'bugün bitiyor','122.875 USD','103,8 t',false],
+    ['Blue Mesh S.R.L.','Romanya','Q-2026-77110','Punta kaynaklı hasır (panel) +6 kalem','Pazarlıkta',19,'bugün bitiyor','104.676 EUR','112,5 t',false],
+    ['Orion Fence Ltd','Yunanistan','Q-2026-77860','Galvaniz tel +3 kalem','Gönderildi',19,'bugün bitiyor','52.746 EUR','41,0 t',false],
+    ['Inter Distribution S.R.L.','Romanya','Q-2026-76995','Galvaniz tel +1 kalem','Gönderildi',19,'bugün bitiyor','34.265 EUR','27,2 t',false],
+    ['Dubois Fence S.R.L.','Romanya','Q-2026-75895','Siyah tavlı tel','Pazarlıkta',19,'bugün bitiyor','19.029 EUR','≥ 0,0 t',true],
+    ['Nova Steel LLC','Azerbaycan','Q-2026-76193','Kaynaklı rulo çit +6 kalem','Gönderildi',0,'7 gün kaldı','1.077.153 USD','875,7 t',false]
+  ];
+  var dueHtml='';
+  due.forEach(function(d){
+    var st=d[4]==='Pazarlıkta'?'<span class="badge b-amber">Pazarlıkta</span>':'<span class="badge b-outline">Gönderildi</span>';
+    var late=d[5]>0?'<span class="red">▲ '+d[5]+' gün gecikti</span>':'<span style="color:var(--c-brand);font-weight:600">Bugün</span>';
+    var val=d[6]==='bugün bitiyor'?'<span class="badge b-amber">⏳ Geçerlilik bugün bitiyor</span>':'Geçerlilik: '+d[6];
+    var fr=d[9]?' <span class="badge b-amber">Navlun süresi doldu</span>':'';
+    dueHtml+='<li class="row" tabindex="0"><div><div class="t">'+d[0]+' <span>'+d[1]+'</span></div><div class="m">'+d[2]+' · '+d[3]+' '+st+'</div><div class="m">'+late+' · '+val+fr+'</div></div><div class="amt num"><b>'+d[7]+'</b><span class="small">'+d[8]+'</span></div><div class="acts"><button class="btn">Takip gir</button></div></li>';
+  });
+  document.getElementById('due-rows').innerHTML=dueHtml;
+
+  var cust=[
+    ['Adriatic Commerce GmbH','Almanya','Bayi / distribütör','Can Kılıç',3,'08.11.2026','12.06.2026','245,0 t'],
+    ['Build Commerce GmbH & Co. KG','Almanya','Bayi / distribütör','Umut Demir',1,'02.11.2026','20.05.2026','98,4 t'],
+    ['Fischer Draht GmbH','Almanya','Bayi / distribütör','Ece Kaya',0,'14.04.2026','02.02.2026','61,2 t'],
+    ['Levant Building Materials GmbH','Almanya','Bayi / distribütör','Mehmet Koç',2,'29.10.2026','—','—'],
+    ['Miller Mesh GmbH','Almanya','Bayi / distribütör','Deneme Temsilci Bir',0,'—','—','—'],
+    ['Nova Industrial GmbH & Co. KG','Almanya','Bayi / distribütör','Fatma Yıldız',5,'13.11.2026','30.09.2026','512,7 t']
+  ];
+  var ch='';
+  cust.forEach(function(c){
+    ch+='<tr tabindex="0"><td><a href="#"><b>'+c[0]+'</b></a><div class="small">'+c[2]+'</div><span class="ph-meta small">'+c[1]+' · <span class="mgr-only" hidden>'+c[3]+' · </span>'+(c[4]?c[4]+' açık teklif':'Açık teklif yok')+' · Son teklif '+c[5]+'</span></td><td class="hide-ph">'+c[1]+'</td><td class="hide-ph mgr-only" hidden>'+c[3]+'</td><td class="rt num hide-ph">'+c[4]+'</td><td class="num hide-ph">'+c[5]+'</td><td class="num hide-ph">'+c[6]+'</td><td class="rt num hide-ph">'+c[7]+'</td></tr>';
+  });
+  document.getElementById('cust-rows').innerHTML=ch;
+
+  /* ---------- pagination demo ---------- */
+  var page=1,total=128,size=50;
+  function fmt(n){return n.toLocaleString('tr-TR');}
+  function renderPg(){
+    var pages=Math.ceil(total/size),from=(page-1)*size+1,to=Math.min(page*size,total);
+    var r=fmt(from)+'–'+fmt(to)+' / '+fmt(total)+' kayıt';
+    document.getElementById('range-top').textContent=r;document.getElementById('range-bot').textContent=r;
+    var h='';
+    if(page>1)h+='<li><button class="nav" data-p="'+(page-1)+'">‹ Önceki</button></li>';
+    for(var i=1;i<=pages;i++)h+='<li><button data-p="'+i+'"'+(i===page?' aria-current="page"':'')+'>'+i+'</button></li>';
+    if(page<pages)h+='<li><button class="nav" data-p="'+(page+1)+'">Sonraki ›</button></li>';
+    document.getElementById('pg-nums').innerHTML=h;
+    document.getElementById('ph-lbl').textContent='Sayfa '+page+' / '+pages;
+    document.getElementById('ph-prev').hidden=page===1;document.getElementById('ph-next').hidden=page===pages;
+    document.getElementById('url').textContent='/customers?country=DE&segment=DISTRIBUTOR&page='+page+(size!==50?'&size='+size:'');
+  }
+  document.getElementById('pg-nums').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){page=+p;renderPg();}});
+  document.getElementById('ph-prev').onclick=function(){page--;renderPg();};
+  document.getElementById('ph-next').onclick=function(){page++;renderPg();};
+  document.getElementById('psize').onchange=function(e){size=+e.target.value;page=1;renderPg();};
+  renderPg();
+  var fs=document.getElementById('fsheet');
+  document.getElementById('open-filter').onclick=function(){fs.hidden=false;};
+  document.getElementById('close-filter').onclick=document.getElementById('close-filter2').onclick=function(){fs.hidden=true;};
+
+  /* ---------- view switcher ---------- */
+  var role='rep';
+  function show(v){
+    document.querySelectorAll('.demo button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v);});
+    role=(v==='mgr'||v==='cust')?'mgr':'rep';
+    document.getElementById('v-today').hidden=!(v==='rep'||v==='mgr');
+    document.getElementById('v-cust').hidden=v!=='cust';
+    document.getElementById('v-dates').hidden=v!=='dates';
+    document.querySelectorAll('.mgr-only').forEach(function(el){el.hidden=role!=='mgr';});
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('.demo button').forEach(function(b){b.onclick=function(){show(b.dataset.view);};});
+
+  /* ---------- Turkish date field ---------- */
+  var MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  var WD=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  var TODAY='2026-11-14';
+  function iso(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+  function addDays(s,n){var d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d.getFullYear(),d.getMonth()+1,d.getDate());}
+  function show_(s){if(!s)return '';var p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+  function parse(t){
+    t=t.trim();if(!t)return {v:''};
+    var m=t.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2}|\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);
+    if(!m)return {e:'Tarihi gün.ay.yıl olarak yazın, örneğin 14.11.2026.'};
+    var d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
+    var dt=new Date(y,mo-1,d);
+    if(dt.getMonth()!==mo-1||dt.getDate()!==d)return {e:'Böyle bir tarih yok ('+String(d).padStart(2,'0')+'.'+String(mo).padStart(2,'0')+'.'+y+').'};
+    return {v:iso(y,mo,d)};
+  }
+  function mask(t){var d=t.replace(/\D/g,'').slice(0,8);if(d.length>4)return d.slice(0,2)+'.'+d.slice(2,4)+'.'+d.slice(4);if(d.length>2)return d.slice(0,2)+'.'+d.slice(2);return d;}
+
+  function calendar(opts){
+    // opts: y, m, sel, min, max, minR, maxR, rangeFrom, rangeTo, onPick
+    var first=new Date(opts.y,opts.m,1),off=(first.getDay()+6)%7,days=new Date(opts.y,opts.m+1,0).getDate();
+    var h='<table role="grid" aria-label="'+MONTHS[opts.m]+' '+opts.y+'"><thead><tr>'+WD.map(function(w){return '<th scope="col">'+w+'</th>';}).join('')+'</tr></thead><tbody><tr>';
+    for(var i=0;i<off;i++)h+='<td class="out"></td>';
+    for(var d=1;d<=days;d++){
+      var s=iso(opts.y,opts.m+1,d),dis='',why='',cls=[];
+      if(opts.min&&s<opts.min){dis=' disabled';why=' – Seçilemez: '+opts.minR;}
+      if(opts.max&&s>opts.max){dis=' disabled';why=' – Seçilemez: '+opts.maxR;}
+      if(s===TODAY)cls.push('today');
+      if(s===opts.sel||s===opts.rangeFrom||s===opts.rangeTo)cls.push('sel');
+      else if(opts.rangeFrom&&opts.rangeTo&&s>opts.rangeFrom&&s<opts.rangeTo)cls.push('inr');
+      h+='<td><button type="button" data-d="'+s+'" class="'+cls.join(' ')+'"'+dis+' aria-label="'+d+' '+MONTHS[opts.m]+' '+opts.y+why+'"'+(s===TODAY?' aria-current="date"':'')+'>'+d+'</button></td>';
+      if((off+d)%7===0&&d<days)h+='</tr><tr>';
+    }
+    return h+'</tr></tbody></table>';
+  }
+
+  var fields={};
+  function boundsOf(f){
+    var mn=f.el.dataset.min,mx=f.el.dataset.max,min='',max='';
+    if(mn&&mn.indexOf('anchor:')===0){min=fields[mn.slice(7)].value;}else if(mn!==''&&mn!==undefined)min=addDays(TODAY,+mn);
+    if(mx&&/^\d{4}-/.test(mx))max=mx;else if(mx!==''&&mx!==undefined)max=addDays(TODAY,+mx);
+    return {min:min,max:max};
+  }
+  function validate(f){
+    var b=boundsOf(f),err='';
+    if(f.bad)err=f.bad;
+    else if(f.value&&b.min&&f.value<b.min)err=f.el.dataset.label+' en erken '+show_(b.min)+' olabilir: '+f.el.dataset.minr+'.';
+    else if(f.value&&b.max&&f.value>b.max)err=f.el.dataset.label+' en geç '+show_(b.max)+' olabilir: '+f.el.dataset.maxr+'.';
+    f.input.classList.toggle('err',!!err);f.input.setAttribute('aria-invalid',!!err);
+    f.err.hidden=!err;f.err.textContent=err;
+    if(f.key==='inq'){var sh=document.getElementById('sent-hint');sh.textContent='En erken talep tarihi ('+(show_(f.value)||'—')+'), en geç bugün.';}
+  }
+  function makeField(el){
+    var key=el.dataset.df,id='df-'+key;
+    var lab=el.querySelector('label');lab.setAttribute('for',id);
+    var wrap=document.createElement('div');wrap.className='df';
+    wrap.innerHTML='<input id="'+id+'" class="in" inputmode="numeric" autocomplete="off" placeholder="gg.aa.yyyy" aria-describedby="'+id+'-e"><button type="button" class="calbtn" aria-label="Takvimi aç" aria-haspopup="dialog">📅</button><div class="pop cal-pop" role="dialog" aria-label="Takvim" hidden></div>';
+    lab.after(wrap);
+    var err=document.createElement('div');err.className='errtxt';err.id=id+'-e';err.hidden=true;wrap.after(err);
+    var f={key:key,el:el,input:wrap.querySelector('input'),pop:wrap.querySelector('.pop'),err:err,value:el.dataset.val||'',bad:''};
+    f.input.value=show_(f.value);
+    var view=null;
+    function draw(){
+      var b=boundsOf(f);
+      f.pop.innerHTML='<div class="cal"><div class="cal-h"><button type="button" data-nav="-1" aria-label="Önceki ay">‹</button><b>'+MONTHS[view.m]+' '+view.y+'</b><button type="button" data-nav="1" aria-label="Sonraki ay">›</button></div>'+calendar({y:view.y,m:view.m,sel:f.value,min:b.min,max:b.max,minR:el.dataset.minr,maxR:el.dataset.maxr})+'<div class="cal-f">'+((!b.min||TODAY>=b.min)&&(!b.max||TODAY<=b.max)?'<button type="button" data-today>Bugün</button>':'<span></span>')+'<button type="button" data-clear>Temizle</button></div></div>';
+    }
+    function open(){var s=f.value||TODAY;view={y:+s.slice(0,4),m:+s.slice(5,7)-1};draw();f.pop.hidden=false;var t=f.pop.querySelector('button.sel')||f.pop.querySelector('button.today')||f.pop.querySelector('td button:not(:disabled)');if(t)t.focus();}
+    function close(){f.pop.hidden=true;f.input.focus();}
+    function set(v){f.value=v;f.bad='';f.input.value=show_(v);Object.keys(fields).forEach(function(k){validate(fields[k]);});}
+    f.set=set;
+    wrap.querySelector('.calbtn').onclick=function(){f.pop.hidden?open():close();};
+    f.pop.addEventListener('click',function(e){
+      var t=e.target;
+      if(t.dataset.nav){view.m+=+t.dataset.nav;if(view.m<0){view.m=11;view.y--;}if(view.m>11){view.m=0;view.y++;}draw();return;}
+      if(t.dataset.d){set(t.dataset.d);close();}
+      if(t.hasAttribute('data-today')){set(TODAY);close();}
+      if(t.hasAttribute('data-clear')){set('');close();}
+    });
+    f.pop.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){close();return;}
+      var cur=document.activeElement&&document.activeElement.dataset.d;if(!cur)return;
+      var step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+      if(e.key==='PageUp'||e.key==='PageDown'){step=e.key==='PageUp'?-30:30;}
+      if(step){e.preventDefault();var n=addDays(cur,step);view={y:+n.slice(0,4),m:+n.slice(5,7)-1};draw();var b=f.pop.querySelector('[data-d="'+n+'"]');if(b)b.focus();}
+    });
+    f.input.addEventListener('input',function(){var p=f.input.selectionStart,old=f.input.value;f.input.value=mask(old);});
+    function commit(){var r=parse(f.input.value);if(r.e){f.bad=r.e;validate(f);}else{set(r.v);}}
+    f.input.addEventListener('blur',commit);
+    f.input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();commit();}});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))f.pop.hidden=true;});
+    fields[key]=f;
+  }
+  document.querySelectorAll('[data-df]').forEach(makeField);
+  Object.keys(fields).forEach(function(k){validate(fields[k]);});
+  document.querySelectorAll('#quick .chip').forEach(function(c){c.onclick=function(){
+    document.querySelectorAll('#quick .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});c.setAttribute('aria-pressed','true');
+    fields.fu.set(addDays(TODAY,+c.dataset.add));};});
+
+  /* ---------- range field ---------- */
+  var R={from:'2026-11-01',to:'2026-11-14',y:2026,m:9,picking:'from',err:''};
+  var rangeEl=document.getElementById('range');
+  function rDraw(){
+    var m2=R.m+1,y2=R.y;if(m2>11){m2=0;y2++;}
+    var n=R.from&&R.to&&!R.err?Math.round((new Date(R.to)-new Date(R.from))/864e5)+1:0;
+    rangeEl.innerHTML='<div class="grid2"><div><label class="f" for="rf">Başlangıç</label><div class="df"><input id="rf" class="in'+(R.err?'':'')+'" inputmode="numeric" placeholder="gg.aa.yyyy" value="'+show_(R.from)+'"><button type="button" class="calbtn" id="rcal" aria-label="Takvimi aç">📅</button></div></div>'+
+      '<div><label class="f" for="rt">Bitiş</label><div class="df"><input id="rt" class="in'+(R.err?' err':'')+'" inputmode="numeric" placeholder="gg.aa.yyyy" value="'+show_(R.to)+'"' +(R.err?' aria-invalid="true" aria-describedby="rerr"':'')+'><button type="button" class="calbtn" id="rcal2" aria-label="Takvimi aç">📅</button></div></div></div>'+
+      (R.err?'<div class="errtxt" id="rerr">'+R.err+' <a href="#" id="swap">Tarihleri yer değiştir</a></div><p class="small">Rapor, tarihler düzelene kadar önceki sonuçla kalır.</p>':(n?'<div class="range-sum">'+show_(R.from)+' – '+show_(R.to)+' · '+n+' gün</div>':''))+
+      '<div class="pop" id="rpop" '+(R.open?'':'hidden')+' style="position:relative;top:8px;display:'+(R.open?'block':'none')+'"><p class="small" style="margin:0 0 6px">'+(R.picking==='from'?'Başlangıç gününü seçin':'Bitiş gününü seçin')+'</p><div class="cal-two">'+
+        ['<div class="cal"><div class="cal-h"><button type="button" data-rn="-1" aria-label="Önceki ay">‹</button><b>'+MONTHS[R.m]+' '+R.y+'</b><span style="width:44px"></span></div>'+calendar({y:R.y,m:R.m,rangeFrom:R.from,rangeTo:R.to,min:R.picking==='to'?R.from:'',max:R.picking==='from'?R.to:'',minR:'başlangıçtan önce',maxR:'bitişten sonra'})+'</div>',
+         '<div class="cal"><div class="cal-h"><span style="width:44px"></span><b>'+MONTHS[m2]+' '+y2+'</b><button type="button" data-rn="1" aria-label="Sonraki ay">›</button></div>'+calendar({y:y2,m:m2,rangeFrom:R.from,rangeTo:R.to,min:R.picking==='to'?R.from:'',max:R.picking==='from'?R.to:'',minR:'başlangıçtan önce',maxR:'bitişten sonra'})+'</div>'].join('')+
+      '</div></div>';
+    var rf=document.getElementById('rf'),rt=document.getElementById('rt');
+    [rf,rt].forEach(function(inp){inp.addEventListener('input',function(){inp.value=mask(inp.value);});});
+    function commit(which,inp){var r=parse(inp.value);if(r.e){R.err=r.e;rDraw();return;}R[which]=r.v;R.err=(R.from&&R.to&&R.to<R.from)?'Bitiş tarihi başlangıçtan önce olamaz.':'';rDraw();}
+    rf.addEventListener('change',function(){commit('from',rf);});rt.addEventListener('change',function(){commit('to',rt);});
+    document.getElementById('rcal').onclick=function(){R.open=!R.open;R.picking='from';rDraw();};
+    document.getElementById('rcal2').onclick=function(){R.open=!R.open;R.picking='to';rDraw();};
+    var sw=document.getElementById('swap');if(sw)sw.onclick=function(e){e.preventDefault();var t=R.from;R.from=R.to;R.to=t;R.err='';rDraw();};
+    var pop=document.getElementById('rpop');
+    pop.addEventListener('click',function(e){var t=e.target;
+      if(t.dataset.rn){R.m+=+t.dataset.rn;if(R.m<0){R.m=11;R.y--;}if(R.m>11){R.m=0;R.y++;}rDraw();return;}
+      if(t.dataset.d){if(R.picking==='from'){R.from=t.dataset.d;R.picking='to';}else{R.to=t.dataset.d;R.open=false;R.picking='from';}R.err='';rDraw();}
+    });
+  }
+  rDraw();
+})();
+</script>
+</body>
+</html>

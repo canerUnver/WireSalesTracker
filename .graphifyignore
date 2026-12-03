@@ -1,0 +1,15 @@
+# Tooling and local config: not part of the application.
+.mcp.json
+.env
+.env.example
+.claude/
+graphify-out/
+
+# Build output and dependencies
+backend/target/
+mobile/node_modules/
+mobile/.expo/
+
+# Code-only graph: docs and specs are read directly, and extracting them costs model tokens.
+docs/
+*.md

@@ -1,0 +1,65 @@
+/* In-house charts (docs/features/web-redesign.md section 6). Values are printed on the bars; no legends. */
+.barlist{margin:0 0 16px}
+.bl-row{display:grid; grid-template-columns:minmax(0,40%) minmax(0,1fr); gap:0 12px; align-items:center; min-height:32px; width:100%; text-align:left; background:none; border:0; padding:0; color:var(--c-ink); text-decoration:none; cursor:default; font-size:var(--fs-body)}
+a.bl-row,button.bl-row{cursor:pointer}
+a.bl-row:hover,button.bl-row:hover{background:var(--c-hover); text-decoration:none}
+.bl-label{max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500}
+.bl-sub{display:block; color:var(--c-muted); font-size:var(--fs-meta); font-weight:400}
+.bl-bar{display:flex; align-items:center; gap:8px; min-width:0}
+.bl-track{flex:1; background:var(--chart-track); border-radius:3px; height:16px; overflow:hidden; display:block; min-width:0}
+.bl-fill{display:block; height:100%; background:var(--chart-neutral); border-radius:3px}
+.barlist.won .bl-fill,.bl-fill.won{background:var(--chart-won)}
+.barlist.missed .bl-fill,.bl-fill.missed{background:var(--chart-missed)}
+.bl-val{font-size:var(--fs-meta); font-weight:600; flex:none}
+@media (max-width:767px){
+  .bl-row{grid-template-columns:1fr; min-height:44px; padding:4px 0}
+  .bl-track{height:12px}
+  .bl-label{max-width:none}
+}
+.bignums{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 0; margin:0 0 24px}
+@media (min-width:768px){.bignums{grid-template-columns:repeat(4,minmax(0,1fr))}.bignums.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bignum{display:block; min-width:0; padding:0 16px; border-left:1px solid var(--c-line); color:var(--c-ink); container-type:inline-size}
+.bignum.link:hover{text-decoration:none; background:var(--c-hover)}
+.bignums > .bignum:nth-child(2n+1){border-left:0; padding-left:0}
+@media (min-width:768px){.bignums > .bignum{border-left:1px solid var(--c-line); padding-left:16px}.bignums > .bignum:first-child{border-left:0; padding-left:0}}
+.bn-label{font-size:var(--fs-meta); color:var(--c-muted)}
+.bn-value{font-size:clamp(16px,13cqw,var(--fs-number)); font-weight:600; line-height:1.25; white-space:nowrap}
+.bn-value.bad{color:var(--c-danger-ink)} .bn-value.attention{color:var(--c-warn-ink)}
+.bn-pre{font-size:.55em; color:var(--c-muted)}
+.bn-lines .bn-line{font-size:clamp(14px,9cqw,var(--fs-number-sm)); font-weight:600; white-space:nowrap}
+.bn-line-group + .bn-line-group{margin-top:4px}
+.bn-sub{font-size:var(--fs-meta); color:var(--c-muted)}
+.bn-cmp{font-size:var(--fs-meta); color:var(--c-muted)}
+.bn-cmp.good{color:var(--c-success)} .bn-cmp.bad{color:var(--c-danger-ink)}
+.tprog{margin:0 0 16px}
+.tp-title{display:flex; justify-content:space-between; gap:12px; margin-bottom:4px}
+.tp-track{position:relative; height:12px; background:var(--chart-track); border-radius:3px}
+.tp-fill{height:100%; background:var(--chart-won); border-radius:3px}
+.tp-marker{position:absolute; right:0; top:-2px; bottom:-2px; width:2px; background:var(--chart-marker)}
+.tp-line{display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:4px; font-size:var(--fs-meta)}
+.tp-line .m{color:var(--c-muted)}
+.mcols{overflow:hidden; margin:0 0 16px}
+.mc-chart{display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap}
+.mc-cols{display:flex; align-items:flex-end; gap:4px}
+.mc-col{width:44px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%}
+.mc-bar{display:block; width:16px; border-radius:3px 3px 0 0; min-height:1px}
+.mc-bar.won{background:var(--chart-won)} .mc-bar.missed{background:var(--chart-missed)}
+.mc-val{font-size:12px; white-space:nowrap}
+.mc-word{font-size:12px; font-weight:600; color:var(--c-muted)}
+.mc-month{text-align:center; font-size:var(--fs-meta); margin-top:4px}
+.mc-year{color:var(--c-muted); font-size:12px}
+.mc-block{margin:0 0 12px}
+.mc-block h3{margin:0 0 4px}
+.mc-row{display:grid; gap:2px; margin:0 0 6px}
+.mc-name{font-size:var(--fs-meta)}
+.obar{margin:0 0 16px}
+.ob-bar{display:flex; height:28px; border-radius:4px; overflow:hidden; background:var(--chart-track)}
+.ob-seg{display:flex; align-items:center; justify-content:center; min-width:2px; overflow:hidden; white-space:nowrap}
+.ob-seg.won{background:var(--chart-won); color:var(--c-on-color)} .ob-seg.missed{background:var(--chart-missed); color:var(--c-on-color)}
+.ob-seg.open{background:var(--chart-open); color:var(--c-ink)} .ob-seg.other{background:var(--c-grey-soft); color:var(--c-ink); border:1px solid var(--c-line-strong)}
+.ob-in{font-size:13px; font-weight:600; padding:0 6px}
+.ob-under{display:flex; gap:4px 16px; flex-wrap:wrap; font-size:var(--fs-meta); margin-top:6px}
+/* Labels for segments too narrow to hold their text: natural width, never wrapped mid-label, with a colour dot as the key. */
+.ob-out{white-space:nowrap; display:inline-flex; align-items:center; gap:6px}
+.ob-out::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--chart-open)}
+.ob-out.won::before{background:var(--chart-won)} .ob-out.missed::before{background:var(--chart-missed)} .ob-out.other::before{background:var(--c-grey-soft)}

@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "expo": {
+      "type": "http",
+      "url": "https://mcp.expo.dev/mcp"
+    },
+    "postgres": {
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.13",
+        "--overrides",
+        ".mcp/postgres-mcp-overrides.txt",
+        "postgres-mcp",
+        "--access-mode=restricted"
+      ],
+      "env": {
+        "DATABASE_URI": "${POSTGRES_MCP_URI:-postgresql://sales:sales@localhost:5433/sales}"
+      }
+    }
+  }
+}

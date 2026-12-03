@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tel Satış Takip – Prototip</title>
+<style>
+:root{
+  --c-brand:#26418F; --c-accent:#2F80ED; --c-danger:#D41920; --c-warn:#FFC83D;
+  --c-ink:#13213C; --c-muted:#50607A; --c-bg:#F3F7FC; --c-surface:#FFFFFF; --c-line:#D9E2EF;
+  --c-accent-soft:#E6F0FD; --c-danger-soft:#FDE8E9; --c-warn-soft:#FFF4D6; --c-grey-soft:#EEF1F5;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --fs-body:16px; --fs-small:14px; --fs-h1:24px; --fs-number:24px;
+  --radius:12px; --tap:44px;
+}
+@media (min-width:768px){:root{--fs-h1:28px; --fs-number:34px}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--c-bg); color:var(--c-ink); font:var(--fs-body)/1.45 var(--font); -webkit-font-smoothing:antialiased}
+a{color:var(--c-accent); text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--c-accent); outline-offset:2px}
+.small{font-size:var(--fs-small); color:var(--c-muted)}
+.muted{color:var(--c-muted)}
+.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+.red{color:var(--c-danger)} .blue{color:var(--c-accent)}
+.hide{display:none!important}
+body.rep .mgr{display:none!important}
+body.mgr .rep-only{display:none!important}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* demo bar (prototype only) */
+.demo{position:fixed; top:8px; right:8px; z-index:60; background:var(--c-ink); color:#fff; border-radius:999px; padding:4px; display:flex; gap:2px; font-size:13px; box-shadow:0 4px 14px rgba(19,33,60,.25)}
+.demo button{background:none;border:0;color:#cdd6e6;padding:6px 10px;border-radius:999px;cursor:pointer;min-height:32px}
+.demo button.on{background:#fff;color:var(--c-ink);font-weight:600}
+@media (max-width:767px){.demo{top:auto; bottom:76px; left:8px; right:auto; opacity:.92}}
+
+/* shell */
+.shell{min-height:100vh}
+.side{display:none}
+.main{padding:0 16px 96px}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; height:56px; position:sticky; top:0; background:var(--c-bg); z-index:20; margin:0 -16px; padding:0 16px; border-bottom:1px solid transparent}
+.topbar .brand-sm{display:flex; align-items:center; gap:8px; font-weight:700; color:var(--c-brand)}
+.who{display:flex; align-items:center; gap:8px; background:none; border:0; cursor:pointer; min-height:var(--tap); padding:0 4px; color:var(--c-ink)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--c-brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.tabs{position:fixed; left:0; right:0; bottom:0; height:64px; background:var(--c-surface); border-top:1px solid var(--c-line); display:flex; z-index:30; padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--c-muted); font-size:12px; font-weight:600; position:relative; text-decoration:none}
+.tabs a.on{color:var(--c-brand)}
+.tabs a.on::before{content:""; position:absolute; top:0; left:25%; right:25%; height:3px; background:var(--c-brand); border-radius:0 0 3px 3px}
+.badge-n{position:absolute; top:6px; left:calc(50% + 6px); min-width:20px; height:20px; padding:0 6px; border-radius:10px; font-size:12px; line-height:20px; text-align:center; font-weight:700}
+.badge-n.r{background:var(--c-danger); color:#fff} .badge-n.a{background:var(--c-warn); color:var(--c-ink)}
+
+@media (min-width:768px){
+  .shell{display:grid; grid-template-columns:72px 1fr}
+  .side{display:flex; flex-direction:column; background:var(--c-brand); color:#fff; position:sticky; top:0; height:100vh; padding:16px 8px; gap:4px}
+  .side .logo{display:flex; align-items:center; gap:10px; padding:4px 8px 20px; font-weight:800; letter-spacing:.3px}
+  .side .logo span{display:none}
+  .side a{display:flex; flex-direction:column; align-items:center; gap:4px; color:#d6def0; padding:10px 4px; border-radius:10px; font-size:12px; font-weight:600; position:relative; text-decoration:none; min-height:var(--tap)}
+  .side a:hover{background:rgba(255,255,255,.08)}
+  .side a.on{background:#fff; color:var(--c-brand)}
+  .side .badge-n{top:4px; left:auto; right:6px}
+  .tabs{display:none}
+  .main{padding:0 32px 48px}
+  .topbar{margin:0 -32px; padding:0 32px; height:64px}
+  .topbar .brand-sm{display:none}
+}
+@media (min-width:1024px){
+  .shell{grid-template-columns:240px 1fr}
+  .side{padding:20px 12px}
+  .side .logo span{display:inline}
+  .side a{flex-direction:row; gap:12px; padding:12px 14px; font-size:16px}
+  .side .badge-n{position:static; margin-left:auto}
+}
+.page{max-width:1200px; margin:0 auto}
+.narrow{max-width:800px}
+
+/* headings */
+.ph{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:8px 0 16px}
+.ph h1{font-size:var(--fs-h1); line-height:1.2; margin:0; color:var(--c-ink)}
+.ph .sub{margin:4px 0 0; color:var(--c-muted)}
+h2{font-size:19px; margin:0}
+h3{font-size:16px; margin:0}
+
+/* buttons */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); padding:0 18px; border-radius:10px; border:1.5px solid transparent; font-weight:600; cursor:pointer; text-decoration:none!important; white-space:nowrap}
+.btn.primary{background:var(--c-brand); color:#fff}
+.btn.primary:hover{background:#1f3678}
+.btn.secondary{background:var(--c-surface); color:var(--c-brand); border-color:var(--c-brand)}
+.btn.ghost{background:none; color:var(--c-brand)}
+.btn.danger{background:var(--c-surface); color:var(--c-danger); border-color:var(--c-danger)}
+.btn.sm{min-height:var(--tap); padding:0 12px; font-size:15px}
+.btn.block{width:100%}
+.fab{position:fixed; right:16px; bottom:80px; z-index:25; border-radius:999px; box-shadow:0 6px 18px rgba(38,65,143,.35); padding:0 20px; min-height:52px}
+@media (min-width:768px){.fab{display:none}}
+.desk-only{display:none}
+@media (min-width:768px){.desk-only{display:inline-flex}}
+
+/* cards */
+.card{background:var(--c-surface); border:1px solid var(--c-line); border-radius:var(--radius); padding:16px; margin-bottom:16px}
+.card-h{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px}
+.count{display:inline-grid; place-items:center; min-width:28px; height:28px; padding:0 8px; border-radius:14px; font-weight:700; font-size:14px}
+.count.r{background:var(--c-danger); color:#fff} .count.a{background:var(--c-warn); color:var(--c-ink)} .count.b{background:var(--c-accent-soft); color:var(--c-brand)} .count.g{background:var(--c-grey-soft); color:var(--c-muted)}
+
+/* rows */
+.rows{display:flex; flex-direction:column}
+.row{display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--c-line); cursor:pointer; color:inherit; text-decoration:none!important}
+.row:first-child{border-top:0}
+.row:hover .t{color:var(--c-brand); text-decoration:underline}
+.row .grow{flex:1; min-width:0}
+.row .t{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .m{font-size:var(--fs-small); color:var(--c-muted)}
+.row .r{text-align:right}
+.row .r .big{font-weight:700}
+.row .act{flex:none}
+@media (max-width:519px){.row.wrap{flex-wrap:wrap}.row.wrap .act{width:100%}.row.wrap .act .btn{width:100%}}
+
+/* badges */
+.b{display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:6px; font-size:13px; font-weight:600; white-space:nowrap; line-height:1.5}
+.b.blue{background:var(--c-accent-soft); color:var(--c-brand)}
+.b.red{background:var(--c-danger-soft); color:var(--c-danger)}
+.b.amber{background:var(--c-warn-soft); color:#6b4e00}
+.b.grey{background:var(--c-grey-soft); color:var(--c-muted)}
+.b.out{background:none; border:1.5px solid var(--c-accent); color:var(--c-brand); padding:1px 7px}
+
+/* tables (desktop) / stacked (phone) */
+.tbl{width:100%; border-collapse:collapse}
+.tbl th{font-size:var(--fs-small); color:var(--c-muted); font-weight:600; text-align:left; padding:10px 8px; border-bottom:1px solid var(--c-line); white-space:nowrap}
+.tbl td{padding:12px 8px; border-bottom:1px solid var(--c-line); vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .rt{text-align:right}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:#f8fbff}
+@media (max-width:767px){
+  .tbl thead{display:none}
+  .tbl, .tbl tbody, .tbl tr, .tbl td{display:block; width:100%}
+  .tbl tr{padding:12px 0; border-bottom:1px solid var(--c-line); display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px}
+  .tbl tr:last-child{border-bottom:0}
+  .tbl td{border:0; padding:0}
+  .tbl td.ph-hide{display:none}
+  .tbl td.c1{order:1; flex:1 1 55%; width:auto; font-weight:600}
+  .tbl td .small{font-weight:400}
+  .tbl td.c2{order:2; width:auto; margin-left:auto; text-align:right; font-weight:700}
+  .tbl td.cm{order:3; width:auto; font-size:var(--fs-small); color:var(--c-muted)}
+  .tbl .rt{text-align:left}
+}
+.scroll-x{overflow-x:auto}
+
+/* KPI */
+.kpis{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:16px}
+@media (min-width:1024px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--c-surface); border:1px solid var(--c-line); border-radius:var(--radius); padding:14px 16px; min-width:0; overflow-wrap:anywhere}
+.kpis.k3 .kpi:first-child{grid-column:1 / -1}
+@media (min-width:768px){.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.k3 .kpi:first-child{grid-column:auto}}
+@media (max-width:767px){.kpi .n.s{font-size:17px}}
+.kpi .l{font-size:var(--fs-small); color:var(--c-muted); font-weight:600}
+.kpi .n{font-size:var(--fs-number); font-weight:700; line-height:1.15; margin-top:4px; font-variant-numeric:tabular-nums}
+.kpi .n.s{font-size:20px; line-height:1.35}
+.kpi .d{font-size:var(--fs-small); color:var(--c-muted); margin-top:4px}
+.kpi.k-red{border-left:4px solid var(--c-danger)} .kpi.k-amber{border-left:4px solid var(--c-warn)} .kpi.k-blue{border-left:4px solid var(--c-accent)}
+
+/* bars */
+.bar{display:grid; grid-template-columns:minmax(120px,38%) 1fr; gap:6px 12px; align-items:center; padding:8px 0}
+.bar .lab{font-weight:600}
+.bar .lab .small{display:block; font-weight:400}
+.bar .track{background:var(--c-grey-soft); border-radius:6px; height:26px; position:relative; overflow:hidden}
+.bar .fill{height:100%; border-radius:6px; background:var(--c-danger)}
+.bar .fill.blue{background:var(--c-accent)}
+.bar .val{font-size:var(--fs-small); color:var(--c-ink); font-weight:600; margin-top:2px}
+@media (max-width:519px){.bar{grid-template-columns:1fr}}
+
+/* chips */
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.chip{min-height:var(--tap); padding:0 16px; border-radius:999px; border:1.5px solid var(--c-line); background:var(--c-surface); cursor:pointer; font-weight:600; color:var(--c-ink)}
+.chip.on{background:var(--c-brand); border-color:var(--c-brand); color:#fff}
+.chip.big{border-radius:10px; flex:1 1 calc(50% - 8px); text-align:left; padding:10px 14px}
+@media (min-width:768px){.chip.big{flex:1 1 calc(33% - 8px)}}
+.chip.big.won.on{background:var(--c-accent); border-color:var(--c-accent)}
+.chip.big.lost.on{background:var(--c-danger); border-color:var(--c-danger)}
+.scroll-chips{flex-wrap:nowrap; overflow-x:auto; margin:0 -16px 12px; padding:0 16px 4px}
+.scroll-chips .chip{flex:none}
+@media (min-width:768px){.scroll-chips{flex-wrap:wrap; margin:0 0 12px; padding:0}}
+
+/* forms */
+.field{display:flex; flex-direction:column; gap:6px; margin-bottom:14px}
+.field label{font-weight:600}
+.field .hint{font-size:var(--fs-small); color:var(--c-muted)}
+.field .err{font-size:var(--fs-small); color:var(--c-danger); font-weight:600}
+.in{min-height:var(--tap); padding:10px 12px; border:1.5px solid #b9c6d9; border-radius:10px; background:#fff; width:100%}
+.in:focus{border-color:var(--c-accent); outline:none; box-shadow:0 0 0 3px rgba(47,128,237,.2)}
+.in.bad{border-color:var(--c-danger)}
+textarea.in{min-height:80px; resize:vertical}
+.grid2{display:grid; grid-template-columns:1fr; gap:0 16px}
+.grid3{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+@media (min-width:768px){.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+.search{position:relative}
+.search svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--c-muted)}
+.search .in{padding-left:42px; min-height:52px; font-size:17px}
+.form-layout{display:grid; grid-template-columns:1fr; gap:16px; align-items:start}
+@media (min-width:1024px){.form-layout{grid-template-columns:minmax(0,760px) 320px}.sticky{position:sticky; top:80px}}
+.line{border:1px solid var(--c-line); border-radius:10px; padding:14px; margin-bottom:12px; background:#fbfdff}
+.line-h{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px}
+.computed{display:flex; flex-wrap:wrap; gap:8px 16px; font-size:var(--fs-small); color:var(--c-muted); padding-top:8px; border-top:1px dashed var(--c-line)}
+.computed b{color:var(--c-ink)}
+.bottom-bar{position:sticky; bottom:64px; background:var(--c-surface); border-top:1px solid var(--c-line); padding:12px 16px; margin:0 -16px; display:flex; gap:8px; flex-wrap:wrap; z-index:15}
+.bottom-bar .btn.primary{flex:1 1 100%}
+@media (min-width:768px){.bottom-bar{bottom:0; margin:0; border:1px solid var(--c-line); border-radius:var(--radius); justify-content:flex-end}.bottom-bar .btn.primary{flex:none}}
+
+/* banners */
+.banner{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:10px; margin-bottom:14px; font-weight:500}
+.banner.info{background:var(--c-accent-soft); color:var(--c-brand)}
+.banner.warn{background:var(--c-warn-soft); color:#5a4100; border-left:4px solid var(--c-warn)}
+.banner.err{background:var(--c-danger-soft); color:#8f0f14; border-left:4px solid var(--c-danger)}
+.banner .grow{flex:1}
+
+/* detail */
+.detail-h{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center}
+.meta-line{display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--c-muted); font-size:var(--fs-small); margin:6px 0 16px}
+.two{display:grid; grid-template-columns:1fr; gap:16px; align-items:start}
+@media (min-width:1024px){.two{grid-template-columns:2fr 1fr}}
+.kv{display:grid; grid-template-columns:150px 1fr; gap:8px 12px}
+.kv dt{color:var(--c-muted)}
+.kv dd{margin:0; font-weight:500}
+@media (max-width:519px){.kv{grid-template-columns:1fr}.kv dd{margin-bottom:6px}}
+.tl{list-style:none; margin:0; padding:0}
+.tl li{position:relative; padding:0 0 16px 26px}
+.tl li::before{content:""; position:absolute; left:6px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--c-accent)}
+.tl li::after{content:""; position:absolute; left:10px; top:18px; bottom:0; width:2px; background:var(--c-line)}
+.tl li:last-child::after{display:none}
+.tl li.sys::before{background:var(--c-muted)}
+.tl li.st::before{background:var(--c-warn)}
+.sticky-act{position:fixed; left:0; right:0; bottom:64px; z-index:15; background:var(--c-surface); border-top:1px solid var(--c-line); padding:10px 16px; display:flex; gap:4px}
+.sticky-act .btn.primary{flex:1}
+.sticky-act .btn:not(.primary){padding:0 10px}
+@media (max-width:767px){#v-quote{padding-bottom:72px}}
+@media (min-width:768px){.sticky-act{position:static; background:none; border:0; padding:0; gap:8px}.sticky-act .btn.primary{flex:none}.sticky-act .btn:not(.primary){padding:0 18px}}
+
+/* sheet */
+.overlay{position:fixed; inset:0; background:rgba(19,33,60,.45); z-index:50; display:none; align-items:flex-end; justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:var(--c-surface); width:100%; max-height:100vh; height:100%; overflow:auto; display:flex; flex-direction:column}
+.sheet-h{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--c-line); position:sticky; top:0; background:var(--c-surface); z-index:2}
+.sheet-b{padding:16px; flex:1}
+.sheet-f{padding:12px 16px; border-top:1px solid var(--c-line); position:sticky; bottom:0; background:var(--c-surface); display:flex; gap:8px}
+.sheet-f .btn.primary{flex:1}
+@media (min-width:768px){.overlay{align-items:center}.sheet{width:560px; height:auto; max-height:90vh; border-radius:16px}.sheet-f{justify-content:flex-end}.sheet-f .btn.primary{flex:none}}
+.icon-btn{background:none; border:0; min-width:var(--tap); min-height:var(--tap); border-radius:10px; cursor:pointer; color:var(--c-ink); display:grid; place-items:center}
+.icon-btn:hover{background:var(--c-grey-soft)}
+
+/* login */
+.login-wrap{min-height:100vh; display:grid; place-items:center; padding:24px 16px; background:linear-gradient(160deg,#e9f1fc 0%, var(--c-bg) 45%, #fff 100%)}
+.login{width:100%; max-width:400px}
+.login .brand{display:flex; align-items:center; gap:10px; justify-content:center; color:var(--c-brand); font-weight:800; font-size:22px; margin-bottom:24px}
+.login .card{padding:24px}
+
+/* hub */
+.hub{display:grid; grid-template-columns:1fr; gap:12px}
+@media (min-width:768px){.hub{grid-template-columns:1fr 1fr}}
+.hub a{display:flex; gap:14px; align-items:center; background:var(--c-surface); border:1px solid var(--c-line); border-radius:var(--radius); padding:18px; color:var(--c-ink); text-decoration:none; min-height:88px}
+.hub a:hover{border-color:var(--c-accent); box-shadow:0 2px 10px rgba(47,128,237,.12)}
+.hub .no{flex:none; width:40px; height:40px; border-radius:10px; background:var(--c-accent-soft); color:var(--c-brand); display:grid; place-items:center; font-weight:800}
+.hub .grow{flex:1}
+.hub .q{color:var(--c-muted); font-size:15px}
+.hub .arrow{color:var(--c-muted)}
+
+/* approvals */
+.quote-block{border-left:4px solid var(--c-line); padding:6px 12px; margin:10px 0; background:var(--c-bg); border-radius:0 8px 8px 0}
+.mini{width:100%; border-collapse:collapse; font-size:15px}
+.mini th{font-size:13px; color:var(--c-muted); text-align:right; font-weight:600; padding:6px 4px; border-bottom:1px solid var(--c-line)}
+.mini th:first-child, .mini td:first-child{text-align:left}
+.mini td{padding:8px 4px; text-align:right; border-bottom:1px solid var(--c-line)}
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:84px; background:var(--c-ink); color:#fff; padding:12px 18px; border-radius:10px; z-index:70; display:none; max-width:calc(100% - 32px); box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast.show{display:block}
+@media (min-width:768px){.toast{bottom:24px}}
+.foot{font-size:var(--fs-small); color:var(--c-muted); margin-top:8px}
+.filters{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px}
+.filters .field{margin:0; min-width:160px}
+.filters .field label{font-size:var(--fs-small)}
+@media (max-width:767px){.filters{display:grid; grid-template-columns:1fr 1fr; gap:10px}.filters .field{min-width:0}}
+</style>
+</head>
+<body class="rep">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2.5 2.5L16 13"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-cust" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M12 22c5.5-2 8-6 8-11V5l-8-3-8 3v6c0 5 2.5 9 8 11z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M6 3v18M12 3v18M18 3v18"/></symbol>
+</svg>
+
+<div class="demo" role="group" aria-label="Prototip: rol seçimi">
+  <button id="demoRep" class="on" onclick="setRole('rep')">Satışçı</button>
+  <button id="demoMgr" onclick="setRole('mgr')">Yönetici</button>
+  <button onclick="go('login')">Giriş</button>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<section id="v-login" class="view hide">
+  <div class="login-wrap">
+    <div class="login">
+      <div class="brand"><svg class="i" style="width:30px;height:30px"><use href="#i-logo"/></svg> Tel Satış</div>
+      <div class="card">
+        <h1 style="font-size:22px;margin:0 0 4px">Giriş yap</h1>
+        <p class="muted" style="margin:0 0 18px">Teklif ve takiplerinize ulaşın.</p>
+        <div class="banner err hide" id="loginErr"><svg class="i"><use href="#i-alert"/></svg><div>E-posta veya şifre yanlış.</div></div>
+        <div class="field"><label for="em">E-posta</label><input id="em" class="in" type="email" autocomplete="username" autocapitalize="none" value="ayse.demir@example.com"></div>
+        <div class="field"><label for="pw">Şifre</label>
+          <div style="display:flex;gap:8px"><input id="pw" class="in" type="password" autocomplete="current-password" value="galvaniz tel rulo"><button class="btn secondary sm" type="button" onclick="var p=document.getElementById('pw');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Göster':'Gizle'">Göster</button></div>
+        </div>
+        <button class="btn primary block" onclick="go('today')">Giriş yap</button>
+        <p class="small" style="margin:16px 0 0;text-align:center">Şifrenizi mi unuttunuz? Satış müdürünüzden sıfırlamasını isteyin.</p>
+        <p class="small" style="margin:8px 0 0;text-align:center"><a href="#" onclick="document.getElementById('loginErr').classList.toggle('hide');return false">(Prototip: hata mesajını göster)</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="shell">
+  <nav class="side" aria-label="Ana menü">
+    <div class="logo"><svg class="i"><use href="#i-logo"/></svg><span>Tel Satış</span></div>
+    <a href="#today" data-nav="today"><svg class="i"><use href="#i-today"/></svg><span>Bugün</span><b class="badge-n r">3</b></a>
+    <a href="#quotes" data-nav="quotes"><svg class="i"><use href="#i-quote"/></svg><span>Teklifler</span></a>
+    <a href="#customers" data-nav="customers"><svg class="i"><use href="#i-cust"/></svg><span>Müşteriler</span></a>
+    <a href="#reports" data-nav="reports"><svg class="i"><use href="#i-rep"/></svg><span>Raporlar</span></a>
+    <a href="#approvals" data-nav="approvals" class="mgr"><svg class="i"><use href="#i-ok"/></svg><span>Onaylar</span><b class="badge-n a">2</b></a>
+  </nav>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="brand-sm"><svg class="i"><use href="#i-logo"/></svg>Tel Satış</div>
+      <div id="topTitle" class="muted desk-only" style="font-weight:600"></div>
+      <button class="who" onclick="toast('Hesabım: ad, rol, Şifre değiştir, Çıkış yap')"><span class="rep-only">Ayşe</span><span class="mgr">Selin</span><span class="avatar"><span class="rep-only">AD</span><span class="mgr">SA</span></span></button>
+    </header>
+
+    <!-- ============ BUGÜN ============ -->
+    <section id="v-today" class="view page narrow" data-title="Bugün">
+      <div class="ph">
+        <div><h1>Bugün</h1><p class="sub">Perşembe, 12 Kasım 2026</p></div>
+        <a class="btn primary desk-only" href="#new"><svg class="i"><use href="#i-plus"/></svg>Yeni teklif</a>
+      </div>
+
+      <div class="card mgr" style="border-left:4px solid var(--c-warn)">
+        <div class="row" style="cursor:default"><div class="grow"><div class="t">2 teklif fiyat onayı bekliyor</div><div class="m">Satışçılar onayınız gelmeden teklifi gönderemez.</div></div><a class="btn secondary sm act" href="#approvals">Onaylara git</a></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Aranacaklar</h2><span class="count r">3</span></div>
+        <div class="rows">
+          <div class="row wrap" onclick="go('quote')">
+            <div class="grow"><div class="t">Baltic Fence OÜ <span class="muted" style="font-weight:400">· Estonya</span></div>
+              <div class="m">Q-2026-00187 · <span class="b amber">Pazarlıkta</span> · Galvaniz tel 2,5 mm</div>
+              <div class="m"><b class="red">▲ 2 gün gecikti</b> · Geçerlilik: 3 gün kaldı</div></div>
+            <div class="r"><div class="big num">33.120 EUR</div><div class="m num">48,0 t</div></div>
+            <div class="act"><button class="btn primary sm" onclick="event.stopPropagation();openSheet('fu')">Takip gir</button></div>
+          </div>
+          <div class="row wrap" onclick="go('quote')">
+            <div class="grow"><div class="t">Agro Mesh GmbH <span class="muted" style="font-weight:400">· Almanya</span></div>
+              <div class="m">Q-2026-00178 / R2 · <span class="b out">Gönderildi</span> · <span class="b amber">Navlun süresi doldu</span></div>
+              <div class="m"><b class="red">▲ 1 gün gecikti</b> · Geçerlilik: 4 gün kaldı</div></div>
+            <div class="r"><div class="big num">41.880 EUR</div><div class="m num">≥ 62,4 t</div></div>
+            <div class="act"><button class="btn primary sm" onclick="event.stopPropagation();openSheet('fu')">Takip gir</button></div>
+          </div>
+          <div class="row wrap" onclick="go('quote')">
+            <div class="grow"><div class="t">Al Noor Trading LLC <span class="muted" style="font-weight:400">· BAE</span></div>
+              <div class="m">Q-2026-00192 · <span class="b out">Gönderildi</span> · Siyah tavlı tel 1,2 mm</div>
+              <div class="m"><b>Bugün</b> · Geçerlilik: 5 gün kaldı</div></div>
+            <div class="r"><div class="big num">96.000 USD</div><div class="m num">120,0 t</div></div>
+            <div class="act"><button class="btn primary sm" onclick="event.stopPropagation();openSheet('fu')">Takip gir</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Süresi bitmek üzere</h2><span class="count a">1</span></div>
+        <div class="row wrap" onclick="go('quote')">
+          <div class="grow"><div class="t">Nordic Wire AB <span class="muted" style="font-weight:400">· İsveç</span></div>
+            <div class="m">Q-2026-00195 · <span class="b out">Gönderildi</span></div>
+            <div class="m"><span class="b amber">Geçerlilik 13.11.2026 – 1 gün kaldı</span></div></div>
+          <div class="r"><div class="big num">16.320 EUR</div><div class="m num">24,0 t</div></div>
+          <div class="act"><button class="btn secondary sm" onclick="event.stopPropagation();openSheet('fu')">Takip gir</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Süresi doldu (son 7 gün)</h2><span class="count g">1</span></div>
+        <div class="row wrap" onclick="go('quote')">
+          <div class="grow"><div class="t">Iberia Vallas S.L. <span class="muted" style="font-weight:400">· İspanya</span></div>
+            <div class="m">Q-2026-00160 · <span class="b red">Süresi doldu</span> · 09.11.2026</div></div>
+          <div class="r"><div class="big num">23.400 EUR</div><div class="m num">36,0 t</div></div>
+          <div class="act" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary sm" href="#new" onclick="event.stopPropagation()">Revize et</a><button class="btn ghost sm" onclick="event.stopPropagation();openSheet('fu');pickOutcome('lost')">Kaybedildi olarak kapat</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>Sipariş onayı bekleyenler</h2><span class="count b">1</span></div>
+        <div class="row" onclick="go('quote')">
+          <div class="grow"><div class="t">Demir Yapı A.Ş. <span class="muted" style="font-weight:400">· Türkiye</span></div>
+            <div class="m">Q-2026-00151 · 9 gün önce kazanıldı · Proforma girilmedi</div></div>
+          <div class="r"><div class="big num">3.412.500 TL</div><div class="m num">75,0 t</div></div>
+        </div>
+      </div>
+      <a class="btn primary fab" href="#new"><svg class="i"><use href="#i-plus"/></svg>Yeni teklif</a>
+    </section>
+
+    <!-- ============ TEKLİFLER ============ -->
+    <section id="v-quotes" class="view page hide" data-title="Teklifler">
+      <div class="ph"><div><h1>Teklifler</h1><p class="sub rep-only">Açık teklifleriniz, geçerlilik tarihine göre</p><p class="sub mgr">Ekibin tüm teklifleri</p></div>
+        <a class="btn primary" href="#new"><svg class="i"><use href="#i-plus"/></svg>Yeni teklif</a></div>
+      <div class="search" style="margin-bottom:12px"><svg class="i"><use href="#i-search"/></svg><input class="in" placeholder="Müşteri veya teklif no ara" aria-label="Müşteri veya teklif no ara"></div>
+      <div class="filters mgr">
+        <div class="field"><label>Satışçı</label><select class="in"><option>Tüm satışçılar</option><option>Benim tekliflerim</option><option>Ayşe Demir</option><option>Mehmet Kaya</option><option>Okan Çelik (ayrıldı)</option></select></div>
+        <div class="field"><label>Ülke</label><select class="in"><option>Tüm ülkeler</option><option>Almanya</option><option>Estonya</option><option>BAE</option></select></div>
+        <div class="field"><label>Gönderim tarihi</label><select class="in"><option>Bu ay</option><option>Geçen ay</option><option>Bu yıl</option><option>Tarih seç…</option></select></div>
+      </div>
+      <div class="chips scroll-chips" data-single>
+        <button class="chip on">Tümü</button><button class="chip">Taslak</button><button class="chip">Gönderildi</button><button class="chip">Pazarlıkta</button>
+        <button class="chip mgr">Kazanıldı</button><button class="chip mgr">Kaybedildi</button><button class="chip mgr">Süresi doldu</button><button class="chip mgr">Teklif verilmedi</button>
+      </div>
+      <div class="card" style="padding:4px 16px">
+        <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Müşteri</th><th>Teklif no</th><th class="mgr">Satışçı</th><th>Durum</th><th class="rt">Tonaj</th><th class="rt">Tutar</th><th>Teslim</th><th>Geçerlilik</th><th>Sonraki takip</th></tr></thead>
+          <tbody>
+            <tr onclick="go('quote')"><td class="c1">Nordic Wire AB<div class="small">İsveç</div></td><td class="cm">Q-2026-00195</td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b out">Gönderildi</span></td><td class="cm rt num">24,0 t</td><td class="c2 rt num">16.320 EUR</td><td class="ph-hide">FOB İzmir</td><td class="cm"><span class="b amber">13.11 · 1 gün</span></td><td class="ph-hide">13.11.2026</td></tr>
+            <tr onclick="go('quote')"><td class="c1">Baltic Fence OÜ<div class="small">Estonya</div></td><td class="cm">Q-2026-00187</td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b amber">Pazarlıkta</span></td><td class="cm rt num">48,0 t</td><td class="c2 rt num">33.120 EUR</td><td class="ph-hide">FOB İzmir</td><td class="cm">15.11 · 3 gün</td><td class="ph-hide red"><b>▲ 10.11.2026</b></td></tr>
+            <tr onclick="go('quote')"><td class="c1">Agro Mesh GmbH<div class="small">Almanya</div></td><td class="cm">Q-2026-00178 / R2</td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b out">Gönderildi</span></td><td class="cm rt num">≥ 62,4 t</td><td class="c2 rt num">41.880 EUR</td><td class="ph-hide">DAP Hamburg <span class="b blue">Navlun dahil</span></td><td class="cm">16.11 · 4 gün</td><td class="ph-hide red"><b>▲ 11.11.2026</b></td></tr>
+            <tr onclick="go('quote')"><td class="c1">Al Noor Trading LLC<div class="small">BAE</div></td><td class="cm">Q-2026-00192</td><td class="cm mgr">Mehmet Kaya</td><td class="cm"><span class="b out">Gönderildi</span></td><td class="cm rt num">120,0 t</td><td class="c2 rt num">96.000 USD</td><td class="ph-hide">CFR Jebel Ali <span class="b blue">Navlun dahil</span></td><td class="cm">17.11 · 5 gün</td><td class="ph-hide">12.11.2026</td></tr>
+            <tr onclick="go('quote')"><td class="c1">Demir Yapı A.Ş.<div class="small">Türkiye</div></td><td class="cm">Q-2026-00201</td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b amber">Taslak</span></td><td class="cm rt num">40,0 t</td><td class="c2 rt num">1.796.000 TL</td><td class="ph-hide">EXW Plant gate</td><td class="cm">—</td><td class="ph-hide">—</td></tr>
+            <tr class="mgr" onclick="go('quote')"><td class="c1">Polska Siatka Sp. z o.o.<div class="small">Polonya</div></td><td class="cm">Q-2026-00198</td><td class="cm">Mehmet Kaya</td><td class="cm"><span class="b amber">Taslak</span> <span class="b amber">Onay bekliyor</span></td><td class="cm rt num">96,0 t</td><td class="c2 rt num">56.160 EUR</td><td class="ph-hide">FCA İzmir</td><td class="cm">—</td><td class="ph-hide">—</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <p class="foot rep-only">Kazanılan ve kaçan teklifler için <a href="#reports">Raporlar</a>'a bakın.</p>
+      <p class="foot">Toplam gösterilmez: farklı para birimleri toplanmaz. Saatler Türkiye saatiyle (TRT).</p>
+    </section>
+
+    <!-- ============ TEKLİF DETAYI ============ -->
+    <section id="v-quote" class="view page hide" data-title="Teklif detayı">
+      <p style="margin:8px 0 0"><a href="#quotes" class="muted" style="display:inline-flex;align-items:center;gap:4px;min-height:44px"><svg class="i" style="width:18px"><use href="#i-back"/></svg>Teklifler</a></p>
+      <div class="detail-h"><h1 style="font-size:var(--fs-h1);margin:0">Baltic Fence OÜ</h1><span class="b amber">Pazarlıkta</span></div>
+      <div class="meta-line"><span>Q-2026-00187 · Estonya</span><span>Satışçı: Ayşe Demir</span><span>Gönderildi 05.11.2026</span><span>Geçerlilik 15.11.2026 (3 gün kaldı)</span><span class="red"><b>Sonraki takip 10.11.2026 – 2 gün gecikti</b></span></div>
+      <div class="kpis k3">
+        <div class="kpi"><div class="l">Tutar</div><div class="n">33.120,00 <span style="font-size:.6em">EUR</span></div></div>
+        <div class="kpi"><div class="l">Tonaj</div><div class="n">48,000 t</div></div>
+        <div class="kpi"><div class="l">Konteyner</div><div class="n">≈ 1,9</div></div>
+      </div>
+      <div class="banner warn"><svg class="i"><use href="#i-alert"/></svg><div class="grow">Fiyat listesi bu teklif hazırlandıktan sonra değişti. Revize ederken yeni fiyatlara bakın.</div></div>
+      <div class="sticky-act"><button class="btn primary" onclick="openSheet('fu')">Takip gir</button><a class="btn secondary" href="#new">Revize et</a><button class="btn ghost" onclick="toast('Teklif kopyalandı. Yeni taslak: Q-2026-00203.')">Kopyala</button></div>
+      <div class="two" style="margin-top:16px">
+        <div>
+          <div class="card">
+            <h2 style="margin-bottom:8px">Kalemler</h2>
+            <div class="scroll-x"><table class="tbl" style="cursor:default">
+              <thead><tr><th>Ürün</th><th class="rt">Miktar</th><th class="rt">Birim fiyat</th><th class="rt">Ton</th><th class="rt">Tutar</th></tr></thead>
+              <tbody>
+                <tr style="cursor:default"><td class="c1">1. Galvaniz tel 2,50 mm<div class="small">Çinko 60 g/m² · bobin 50 kg</div><div class="small">Ton fiyatı 690,00 EUR/t · Liste 705,00 · İskonto %2,1</div></td><td class="cm rt num">48 ton</td><td class="cm rt num">690,00 EUR/ton</td><td class="cm rt num">48,000 t</td><td class="c2 rt num">33.120,00 EUR</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Teslim ve ödeme</h2>
+            <dl class="kv">
+              <dt>Teslim</dt><dd>FOB İzmir</dd>
+              <dt>Ödeme</dt><dd>%30 peşin, kalanı Vesaik mukabili (CAD)</dd>
+              <dt>Ödeme notu</dt><dd>Bakiye konşimento kopyasına karşı</dd>
+              <dt>Termin</dt><dd>3–4 hafta</dd>
+              <dt>Talep tarihi</dt><dd>03.11.2026 · Fuar (Eurofence 2026)</dd>
+              <dt>Not</dt><dd>Müşteri 2 konteyner daha istiyor, fiyat sorusu var.</dd>
+            </dl>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Geçmiş</h2>
+            <ul class="tl">
+              <li><b>Telefon: Karşı teklif verdi</b><div class="small">Ayşe Demir · 07.11.2026 11:20</div><div>Hedef fiyat 1. kalem: 665,00 EUR/ton. Rakip Çin menşeli.</div></li>
+              <li class="st"><b>Gönderildi → Pazarlıkta</b><div class="small">Ayşe Demir · 07.11.2026 11:20</div></li>
+              <li><b>E-posta: Cevap yok</b><div class="small">Ayşe Demir · 06.11.2026 09:05</div></li>
+              <li class="st"><b>Taslak → Gönderildi</b><div class="small">Ayşe Demir · 05.11.2026 16:40</div></li>
+            </ul>
+            <p class="small" style="margin:0">Saatler Türkiye saatiyle (TRT).</p>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:8px">Ülke ve gümrük bilgisi</h2>
+            <ul style="margin:0;padding-left:20px"><li>Menşe şahadetnamesi (EUR.1)</li><li>Fatura ve çeki listesi</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ YENİ TEKLİF ============ -->
+    <section id="v-new" class="view page hide" data-title="Yeni teklif">
+      <p style="margin:8px 0 0"><a href="#quotes" class="muted" style="display:inline-flex;align-items:center;gap:4px;min-height:44px"><svg class="i" style="width:18px"><use href="#i-back"/></svg>Teklifler</a></p>
+      <div class="ph"><div><h1>Yeni teklif</h1><p class="sub">Müşteriye gönderdiğiniz teklifi kaydedin.</p></div></div>
+      <div class="form-layout">
+        <div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Müşteri</h2>
+            <div class="field"><label for="cs">Müşteri ara (en az 2 harf)</label>
+              <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cs" class="in" value="Baltic Fence OÜ"></div>
+              <span class="hint">Seçili: <b>Baltic Fence OÜ</b> · Estonya · Çit montajcısı · <a href="#" onclick="toast('Yeni müşteri formu açılır (adı doldurulmuş).');return false">+ Yeni müşteri ekle</a></span></div>
+            <div class="banner info"><svg class="i"><use href="#i-quote"/></svg><div>Son teklif <b>Q-2026-00187</b> bilgileriyle dolduruldu. Kontrol edin.</div></div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Talep</h2>
+            <div class="grid2">
+              <div class="field"><label>Talep tarihi</label><input class="in" type="date" value="2026-11-12"><span class="hint">Müşterinin talebi ne zaman geldi?</span></div>
+              <div class="field"><label>Talep nereden geldi?</label><select class="in"><option>Eski müşteri</option><option>Fuar</option><option>Web sitesi</option><option>Acente</option></select></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Kalemler</h2>
+            <div class="line">
+              <div class="line-h"><b>1. kalem</b><button class="btn ghost sm" onclick="toast('Kalem silindi.')">Kalemi sil</button></div>
+              <div class="grid3">
+                <div class="field" style="grid-column:1/-1"><label>Ürün</label><select class="in"><option>Galvaniz tel</option><option>Siyah tavlı tel</option><option>Kaynaklı hasır panel</option><option>Kaynaklı çit rulosu</option><option>Diğer</option></select></div>
+                <div class="field"><label>Kaplama</label><select class="in"><option>Galvanizli</option><option>Kaplamasız</option><option>PVC kaplı</option></select></div>
+                <div class="field"><label>Tel çapı (mm)</label><input class="in" inputmode="decimal" value="2,50"></div>
+                <div class="field"><label>Çinko (g/m²)</label><input class="in" inputmode="numeric" value="60"></div>
+              </div>
+              <div class="field"><label>Açıklama</label><input class="in" value="Bobin 50 kg" ><span class="hint">Yukarıdaki alanlar boşsa zorunlu.</span></div>
+              <div class="field"><label>Birim</label><div class="chips" data-single style="margin:0"><button class="chip on">ton</button><button class="chip">kg</button><button class="chip">rulo</button><button class="chip">adet</button><button class="chip">m²</button></div></div>
+              <div class="grid2">
+                <div class="field"><label>Miktar</label><input class="in" inputmode="decimal" value="72"></div>
+                <div class="field"><label>Birim fiyat (EUR/ton)</label><input class="in bad" inputmode="decimal" value="655,00"><span class="err">! Taban fiyatın altında (taban 669,75 EUR/t). Göndermek için müdür onayı gerekir.</span></div>
+              </div>
+              <div class="computed"><span>Tahmini ton <b>72,000 t</b></span><span>Tutar <b>47.160,00 EUR</b></span><span>Liste <b>705,00 EUR/t</b></span><span>İskonto <b class="red">%7,1</b></span><span class="b red">Taban fiyatın altında</span></div>
+            </div>
+            <button class="btn secondary" onclick="toast('Yeni kalem eklendi (ürün ve birim üstteki kalemden kopyalandı).')"><svg class="i"><use href="#i-plus"/></svg>Kalem ekle</button>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Teslim ve ödeme</h2>
+            <div class="field"><label>Para birimi</label><div class="chips" data-single style="margin:0"><button class="chip">USD</button><button class="chip on">EUR</button></div><span class="hint">Yurt dışı müşteride TL kullanılamaz.</span></div>
+            <div class="grid2">
+              <div class="field"><label>Teslim şekli</label><select class="in"><option>FOB</option><option>EXW</option><option>FCA</option><option>CFR</option><option>CIF</option><option>DAP</option></select></div>
+              <div class="field"><label>Teslim yeri</label><input class="in" value="İzmir"></div>
+              <div class="field"><label>Peşinat (%)</label><input class="in" inputmode="numeric" value="30"></div>
+              <div class="field"><label>Bakiye ödeme şekli</label><select class="in"><option>Vesaik mukabili (CAD)</option><option>Kabul kredili (D/A)</option><option>Akreditif, görüldüğünde</option><option>Akreditif, vadeli</option><option>Sigortalı açık hesap</option></select></div>
+            </div>
+            <div class="field"><label>Ödeme notu</label><input class="in" placeholder="Konşimentodan 90 gün vadeli L/C" value="Bakiye konşimento kopyasına karşı"></div>
+            <div class="grid2">
+              <div class="field"><label>Termin – en az (hafta)</label><input class="in" inputmode="numeric" value="3"></div>
+              <div class="field"><label>Termin – en çok (hafta)</label><input class="in" inputmode="numeric" value="4"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2 style="margin-bottom:12px">Gönderim</h2>
+            <div class="grid2">
+              <div class="field"><label>Müşteriye gönderdiğiniz tarih</label><input class="in" type="date" value="2026-11-12"></div>
+              <div class="field"><label>Geçerlilik (gün)</label><input class="in" inputmode="numeric" value="7"></div>
+            </div>
+            <div class="field"><label>İlk takip tarihi</label><input class="in" type="date"><span class="hint">Boş bırakırsanız 3 iş günü sonrası atanır.</span></div>
+          </div>
+          <div class="bottom-bar">
+            <button class="btn primary" onclick="openSheet('appr')">Kaydet ve gönderildi işaretle</button>
+            <button class="btn secondary" onclick="toast('Taslak kaydedildi.')">Taslak olarak kaydet</button>
+            <a class="btn ghost" href="#quotes">Vazgeç</a>
+          </div>
+        </div>
+        <aside class="card sticky">
+          <h2 style="margin-bottom:4px">Son fiyatlar</h2>
+          <p class="small" style="margin:0 0 12px">Baltic Fence OÜ · Galvaniz tel</p>
+          <h3>Son teklifler</h3>
+          <div class="rows" style="margin-bottom:12px">
+            <div class="row" style="cursor:default"><div class="grow"><div class="m">05.11.2026 · Q-2026-00187 · FOB</div></div><b class="num">690,00 EUR/t</b></div>
+            <div class="row" style="cursor:default"><div class="grow"><div class="m">12.08.2026 · Q-2026-00121 · FOB</div></div><b class="num">672,00 EUR/t</b></div>
+          </div>
+          <h3>Kazanılanlar</h3>
+          <div class="rows" style="margin-bottom:12px"><div class="row" style="cursor:default"><div class="grow"><div class="m">20.08.2026 · Q-2026-00121</div></div><b class="num blue">668,00 EUR/t</b></div></div>
+          <h3>Müşterinin hedef fiyatları</h3>
+          <div class="rows" style="margin-bottom:12px"><div class="row" style="cursor:default"><div class="grow"><div class="m">07.11.2026 · Q-2026-00187</div></div><b class="num">665,00 EUR/t</b></div></div>
+          <h3>Ülke ortalaması (son 90 gün)</h3>
+          <p style="margin:6px 0 0"><b class="num">681,00 EUR/t</b> <span class="small">· navlunsuz · 6 teklif</span></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ MÜŞTERİLER ============ -->
+    <section id="v-customers" class="view page narrow hide" data-title="Müşteriler">
+      <div class="ph"><div><h1>Müşteriler</h1></div><button class="btn primary" onclick="toast('Yeni müşteri formu: Firma adı, Ülke, Segment, Grup, Kaynak, İlk ilgili kişi.')"><svg class="i"><use href="#i-plus"/></svg>Yeni müşteri</button></div>
+      <div class="search" style="margin-bottom:8px"><svg class="i"><use href="#i-search"/></svg><input class="in" value="wire" aria-label="Müşteri adı yazın (en az 2 harf)" placeholder="Müşteri adı yazın (en az 2 harf)"></div>
+      <p class="small" style="margin:0 0 12px">“wire” için 3 müşteri</p>
+      <div class="card" style="padding:4px 16px">
+        <div class="rows">
+          <a class="row" href="#customer"><div class="grow"><div class="t">Nordic Wire AB</div><div class="m">İsveç · Bayi / distribütör<span class="mgr"> · Ayşe Demir</span></div></div><svg class="i muted"><use href="#i-right"/></svg></a>
+          <a class="row" href="#customer"><div class="grow"><div class="t">Wire &amp; Mesh Trading Ltd</div><div class="m">Birleşik Krallık · Bayi / distribütör · Grup: WMT Holding<span class="mgr"> · Mehmet Kaya</span></div></div><svg class="i muted"><use href="#i-right"/></svg></a>
+          <a class="row" href="#customer"><div class="grow"><div class="t">Gulf Wire Products FZE</div><div class="m">BAE · Üretici<span class="mgr"> · Mehmet Kaya</span></div></div><svg class="i muted"><use href="#i-right"/></svg></a>
+        </div>
+      </div>
+      <p class="foot">Aradığınızı bulamadınız mı? <a href="#" onclick="toast('Yeni müşteri formu (ad “wire” ile dolu).');return false">Yeni müşteri ekle</a></p>
+    </section>
+
+    <!-- ============ MÜŞTERİ DETAYI ============ -->
+    <section id="v-customer" class="view page hide" data-title="Müşteri">
+      <p style="margin:8px 0 0"><a href="#customers" class="muted" style="display:inline-flex;align-items:center;gap:4px;min-height:44px"><svg class="i" style="width:18px"><use href="#i-back"/></svg>Müşteriler</a></p>
+      <div class="ph"><div><h1>Nordic Wire AB</h1><p class="sub">İsveç · Bayi / distribütör · Kaynak: Fuar (Eurofence 2025)<span class="mgr"> · Satışçı: Ayşe Demir</span></p></div>
+        <div style="display:flex;gap:8px"><button class="btn secondary" onclick="toast('Düzenleme formu açılır.')">Düzenle</button><a class="btn primary" href="#new">Yeni teklif</a></div></div>
+      <div class="two">
+        <div class="card">
+          <div class="card-h"><h2>Teklifler</h2></div>
+          <div class="rows">
+            <a class="row" href="#quote"><div class="grow"><div class="t">Q-2026-00195</div><div class="m">Gönderildi 06.11.2026 · <span class="b out">Gönderildi</span></div></div><div class="r"><div class="big num">16.320 EUR</div><div class="m num">24,0 t</div></div></a>
+            <a class="row" href="#quote"><div class="grow"><div class="t">Q-2026-00098</div><div class="m">Kazanıldı 02.07.2026 · <span class="b blue">Kazanıldı</span></div></div><div class="r"><div class="big num">15.840 EUR</div><div class="m num">24,0 t</div></div></a>
+            <a class="row" href="#quote"><div class="grow"><div class="t">Q-2026-00041</div><div class="m">Kaybedildi 18.03.2026 · <span class="b red">Kaybedildi</span> · Fiyat yüksek bulundu</div></div><div class="r"><div class="big num">31.200 EUR</div><div class="m num">48,0 t</div></div></a>
+          </div>
+          <p class="small" style="margin:8px 0 0">(Bu liste için backend'e müşteri filtresi gerekiyor – boşluk G1.)</p>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Kişiler</h2><button class="btn ghost sm" onclick="toast('Kişi ekle formu açılır.')"><svg class="i"><use href="#i-plus"/></svg>Kişi ekle</button></div>
+          <div class="rows">
+            <div class="row" style="cursor:default"><div class="grow"><div class="t">Erik Lindqvist <span class="b blue">Ana kişi</span></div><div class="m">Satın alma · EN</div><div class="m"><a href="tel:+46701234567">+46 70 123 45 67</a> · <a href="https://wa.me/46701234567">WhatsApp</a> · <a href="mailto:erik@nordicwire.se">erik@nordicwire.se</a></div></div></div>
+            <div class="row" style="cursor:default"><div class="grow"><div class="t">Anna Berg</div><div class="m">Muhasebe / finans · EN</div><div class="m"><a href="mailto:finance@nordicwire.se">finance@nordicwire.se</a></div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RAPORLAR ============ -->
+    <section id="v-reports" class="view page hide" data-title="Raporlar">
+      <div class="ph"><div><h1>Raporlar</h1><p class="sub rep-only">Sadece sizin rakamlarınız gösterilir.</p><p class="sub mgr">Tüm ekibin rakamları. Satışçı seçerek daraltabilirsiniz.</p></div></div>
+      <div class="hub">
+        <a href="#" onclick="toast('Haftalık özet: geçen hafta gönderilen / kazanılan / kaçan, önceki hafta ve geçen yılla karşılaştırma.');return false"><span class="no">1</span><span class="grow"><b>Haftalık özet</b><div class="q">Geçen hafta ne oldu?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#missed"><span class="no" style="background:var(--c-danger-soft);color:var(--c-danger)">2</span><span class="grow"><b>Kaçan satışlar</b><div class="q">Ne kaçırdık, neden?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Kazanılan satışlar: kazanılan ton, tutar (para birimine göre), ülkeler, ton fiyatları.');return false"><span class="no">3</span><span class="grow"><b>Kazanılan satışlar</b><div class="q">Ne kazandık, kime, ne fiyata?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Hedef durumu: ton hedefi ve gerçekleşen, bu hızla ay sonu tahmini.');return false"><span class="no">4</span><span class="grow"><b>Hedef durumu</b><div class="q">Hedefe ne kadar yakınız?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Satışçı performansı.');return false"><span class="no">5</span><span class="grow"><b><span class="mgr">Satışçı performansı</span><span class="rep-only">Benim performansım</span></b><div class="q">Kim ne kadar teklif verdi, kazandı?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Açık teklifler: şu an masadaki ton ve tutar.');return false"><span class="no">6</span><span class="grow"><b>Açık teklifler</b><div class="q">Şu an masada ne var?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Takip disiplini.');return false"><span class="no">7</span><span class="grow"><b>Takip disiplini</b><div class="q">Teklifler zamanında aranıyor mu?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+        <a href="#" onclick="toast('Tekrar sipariş radarı.');return false"><span class="no">8</span><span class="grow"><b>Tekrar sipariş radarı</b><div class="q">Hangi müşterinin siparişi gecikti?</div></span><svg class="i arrow"><use href="#i-right"/></svg></a>
+      </div>
+    </section>
+
+    <!-- ============ KAÇAN SATIŞLAR ============ -->
+    <section id="v-missed" class="view page hide" data-title="Kaçan satışlar">
+      <p style="margin:8px 0 0"><a href="#reports" class="muted" style="display:inline-flex;align-items:center;gap:4px;min-height:44px"><svg class="i" style="width:18px"><use href="#i-back"/></svg>Raporlar</a></p>
+      <div class="ph"><div><h1>Kaçan satışlar</h1><p class="sub">Ne kaçırdık, neden? · Kasım 2026</p></div>
+        <button class="btn secondary" onclick="toast('missed.csv indirildi (aynı filtrelerle).')"><svg class="i"><use href="#i-dl"/></svg>Excel'e aktar</button></div>
+      <div class="chips scroll-chips" data-single><button class="chip">Bu hafta</button><button class="chip on">Bu ay</button><button class="chip">Geçen ay</button><button class="chip">Bu yıl</button><button class="chip">Tarih seç</button></div>
+      <div class="filters">
+        <div class="field mgr"><label>Satışçı</label><select class="in"><option>Tüm satışçılar</option><option>Ayşe Demir</option><option>Mehmet Kaya</option></select></div>
+        <div class="field"><label>Durum</label><select class="in"><option>Tümü</option><option>Kaybedildi</option><option>Süresi doldu</option></select></div>
+        <div class="field"><label>Para birimi</label><select class="in"><option>Tümü</option><option>USD</option><option>EUR</option><option>TL</option></select></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi k-red"><div class="l">Kaçan teklif</div><div class="n">23</div><div class="d">15 kaybedildi · 8 süresi doldu</div></div>
+        <div class="kpi k-red"><div class="l">Kaçan tonaj</div><div class="n">≥ 612,5 t</div><div class="d">bazı kalemlerde ağırlık yok</div></div>
+        <div class="kpi k-red"><div class="l">Kaçan tutar</div><div class="n s">248.300 USD<br>186.900 EUR<br>1.120.000 TL</div></div>
+        <div class="kpi k-amber"><div class="l">Hâlâ kurtarılabilir</div><div class="n">4</div><div class="d">son 30 günde süresi doldu, revize edilebilir</div></div>
+      </div>
+      <p class="small" style="margin:-4px 0 16px">6 teklif hiç aranmadan kaçtı · 3 teklifte neden girilmedi · 2 teklife tekrar teklif verildi (sayılmadı)</p>
+      <div class="card">
+        <h2 style="margin-bottom:8px">Neden kaybettik?</h2>
+        <div class="bar"><div class="lab">Fiyat yüksek bulundu</div><div><div class="track"><div class="fill" style="width:100%"></div></div><div class="val">9 teklif · 264,0 t</div></div></div>
+        <div class="bar"><div class="lab">Müşteri cevap vermedi</div><div><div class="track"><div class="fill" style="width:56%"></div></div><div class="val">5 teklif · 126,0 t</div></div></div>
+        <div class="bar"><div class="lab">Rakip aldı</div><div><div class="track"><div class="fill" style="width:44%"></div></div><div class="val">4 teklif · 121,0 t</div></div></div>
+        <div class="bar"><div class="lab">Neden girilmedi</div><div><div class="track"><div class="fill" style="width:33%;background:#9aa7bb"></div></div><div class="val">3 teklif · 48,5 t</div></div></div>
+        <div class="bar"><div class="lab">Gümrük önlemi (anti-damping, kota)</div><div><div class="track"><div class="fill" style="width:11%"></div></div><div class="val">1 teklif · 22,0 t</div></div></div>
+        <div class="bar"><div class="lab">Fiyatı biz geri çektik <span class="b grey">bizden kaynaklı</span></div><div><div class="track"><div class="fill" style="width:11%;background:#9aa7bb"></div></div><div class="val">1 teklif · 31,0 t</div></div></div>
+      </div>
+      <div class="card" style="padding:4px 16px">
+        <div class="scroll-x"><table class="tbl">
+          <thead><tr><th>Tarih</th><th>Müşteri</th><th class="mgr">Satışçı</th><th>Durum</th><th>Neden</th><th>Rakip</th><th class="rt">Ton</th><th class="rt">Tutar</th></tr></thead>
+          <tbody>
+            <tr onclick="go('quote')"><td class="cm">10.11.2026</td><td class="c1">Iberia Vallas S.L.<div class="small">İspanya</div></td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b red">Süresi doldu</span></td><td class="cm">Neden girilmedi</td><td class="ph-hide">—</td><td class="cm rt num">36,0 t</td><td class="c2 rt num">23.400 EUR</td></tr>
+            <tr onclick="go('quote')"><td class="cm">08.11.2026</td><td class="c1">Atlas Steel Trading<div class="small">Fas</div></td><td class="cm mgr">Mehmet Kaya</td><td class="cm"><span class="b red">Kaybedildi</span></td><td class="cm">Fiyat yüksek bulundu</td><td class="cm">Çin · 598,00 USD/t</td><td class="cm rt num">96,0 t</td><td class="c2 rt num">62.400 USD</td></tr>
+            <tr onclick="go('quote')"><td class="cm">05.11.2026</td><td class="c1">Agro Mesh GmbH<div class="small">Almanya</div></td><td class="cm mgr">Ayşe Demir</td><td class="cm"><span class="b red">Kaybedildi</span></td><td class="cm">Gümrük önlemi</td><td class="ph-hide">—</td><td class="cm rt num">22,0 t</td><td class="c2 rt num">17.380 EUR</td></tr>
+            <tr onclick="go('quote')"><td class="cm">04.11.2026</td><td class="c1">Kuzey İnşaat Ltd. Şti.<div class="small">Türkiye</div></td><td class="cm mgr">Mehmet Kaya</td><td class="cm"><span class="b red">Kaybedildi</span></td><td class="cm">Rakip aldı</td><td class="cm">Yerli rakip · 41.200,00 TL/t</td><td class="cm rt num">25,0 t</td><td class="c2 rt num">1.120.000 TL</td></tr>
+            <tr onclick="go('quote')"><td class="cm">02.11.2026</td><td class="c1">Al Noor Trading LLC<div class="small">BAE</div></td><td class="cm mgr">Mehmet Kaya</td><td class="cm"><span class="b red">Kaybedildi</span></td><td class="cm">Müşteri cevap vermedi</td><td class="ph-hide">—</td><td class="cm rt num">60,0 t</td><td class="c2 rt num">40.800 USD</td></tr>
+          </tbody>
+        </table></div>
+        <div style="padding:12px 0;text-align:center"><button class="btn ghost" onclick="toast('Sonraki 50 kayıt yüklendi.')">Daha fazla göster</button></div>
+      </div>
+      <p class="foot">Her rakam kendi tarihine göre sayılır: kaçan teklif, süresinin dolduğu ya da kaybedildiği güne göre. Tutarlar para birimine göre ayrı gösterilir; TL tutarlar KDV hariçtir.</p>
+    </section>
+
+    <!-- ============ ONAYLAR ============ -->
+    <section id="v-approvals" class="view page narrow hide" data-title="Fiyat onayları">
+      <div class="ph"><div><h1>Fiyat onayları</h1><p class="sub">Taban fiyatın altındaki teklifler sizin onayınızı bekliyor.</p></div></div>
+      <div class="chips" data-single><button class="chip on">Bekleyen (2)</button><button class="chip">Onaylanan</button><button class="chip">Reddedilen</button></div>
+      <div class="card" id="ap1">
+        <div class="card-h"><div><h2>Polska Siatka Sp. z o.o.</h2><div class="small"><a href="#quote">Q-2026-00198</a> · Polonya · Mehmet Kaya · 12.11.2026 09:42</div></div><span class="b amber">Onay bekliyor</span></div>
+        <p style="margin:4px 0"><b class="num">Toplam 56.160,00 EUR · 96,0 t</b> <span class="small">· FCA İzmir</span></p>
+        <div class="quote-block"><b>Neden:</b> Müşteri Çin menşeli 570 EUR/t teklif almış. Yılda 4–5 konteyner alıyor, ilk sipariş.</div>
+        <p class="small" style="margin:0 0 8px"><b>Rakip bilgisi:</b> Çin, 570 EUR/t CFR Gdynia</p>
+        <div class="scroll-x"><table class="mini"><thead><tr><th>Kalem</th><th>Teklif edilen</th><th>Liste</th><th>Taban</th><th>İskonto</th></tr></thead>
+          <tbody><tr><td>1. Galvaniz tel 3,00 mm</td><td class="num">585,00 EUR/t</td><td class="num">625,00</td><td class="num">606,25</td><td class="num red"><b>%6,4</b></td></tr></tbody></table></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" onclick="decide('ap1','Onaylandı. Satışçı teklifi gönderebilir.')">Onayla</button><button class="btn danger" onclick="openSheet('rej')">Reddet</button></div>
+      </div>
+      <div class="card" id="ap2">
+        <div class="card-h"><div><h2>Gulf Wire Products FZE</h2><div class="small"><a href="#quote">Q-2026-00199</a> · BAE · Mehmet Kaya · 11.11.2026 17:15</div></div><span class="b amber">Onay bekliyor</span></div>
+        <p style="margin:4px 0"><b class="num">Toplam 118.400,00 USD · 160,0 t</b> <span class="small">· EXW Plant gate</span></p>
+        <div class="quote-block"><b>Neden:</b> Yıllık anlaşma görüşmesi, hacim yüksek.</div>
+        <div class="scroll-x"><table class="mini"><thead><tr><th>Kalem</th><th>Teklif edilen</th><th>Liste</th><th>Taban</th><th>İskonto</th></tr></thead>
+          <tbody><tr><td>1. Siyah tavlı tel 1,60 mm</td><td class="num">720,00 USD/t</td><td class="num">760,00</td><td class="num">737,20</td><td class="num red"><b>%5,3</b></td></tr>
+          <tr><td>2. Siyah tavlı tel 1,20 mm</td><td class="num">760,00 USD/t</td><td class="num">780,00</td><td class="num">756,60</td><td class="num">%2,6</td></tr></tbody></table></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" onclick="decide('ap2','Onaylandı. Satışçı teklifi gönderebilir.')">Onayla</button><button class="btn danger" onclick="openSheet('rej')">Reddet</button></div>
+      </div>
+      <div class="card hide" id="apEmpty"><p style="margin:0">Bekleyen fiyat onayı yok.</p></div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Ana menü">
+    <a href="#today" data-nav="today"><svg class="i"><use href="#i-today"/></svg>Bugün<b class="badge-n r">3</b></a>
+    <a href="#quotes" data-nav="quotes"><svg class="i"><use href="#i-quote"/></svg>Teklifler</a>
+    <a href="#customers" data-nav="customers"><svg class="i"><use href="#i-cust"/></svg>Müşteriler</a>
+    <a href="#reports" data-nav="reports"><svg class="i"><use href="#i-rep"/></svg>Raporlar</a>
+    <a href="#approvals" data-nav="approvals" class="mgr"><svg class="i"><use href="#i-ok"/></svg>Onaylar<b class="badge-n a">2</b></a>
+  </nav>
+</div>
+
+<!-- ============ SHEET: TAKİP GİR ============ -->
+<div class="overlay" id="sh-fu" role="dialog" aria-modal="true" aria-labelledby="fuT">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="fuT">Takip gir – Baltic Fence OÜ</h2><button class="icon-btn" aria-label="Kapat" onclick="closeSheets()"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-b">
+      <p class="small" style="margin:0 0 14px">Q-2026-00187 · 33.120,00 EUR · 48,0 t · geçerlilik 15.11.2026</p>
+      <div class="field"><label>Nasıl görüştünüz?</label>
+        <div class="chips" data-single style="margin:0"><button class="chip">E-posta</button><button class="chip on">Telefon</button><button class="chip">WhatsApp</button><button class="chip">Ziyaret</button><button class="chip">Diğer</button></div></div>
+      <div class="field"><label>Sonuç ne?</label>
+        <div class="chips" id="outcomes" style="margin:0">
+          <button class="chip big" data-o="next">Cevap yok</button>
+          <button class="chip big on" data-o="next">Düşünüyor</button>
+          <button class="chip big" data-o="counter">Karşı teklif verdi</button>
+          <button class="chip big" data-o="next">Soru sordu</button>
+          <button class="chip big won" data-o="won">Kabul etti (kazanıldı)</button>
+          <button class="chip big lost" data-o="lost">Reddetti (kaybedildi)</button>
+        </div></div>
+      <div id="f-next">
+        <div class="field"><label>Bir sonraki takip</label>
+          <div class="chips" data-single style="margin:0 0 8px"><button class="chip">Yarın</button><button class="chip on">3 gün sonra</button><button class="chip">Geçerlilik sonu (15.11.2026)</button></div>
+          <input class="in" type="date" value="2026-11-15"></div>
+      </div>
+      <div id="f-counter" class="hide">
+        <div class="field"><label>Müşterinin hedef fiyatı – 1. kalem (EUR/ton)</label><input class="in" inputmode="decimal" placeholder="Örn. 665,00"><span class="hint">Boş bırakabilirsiniz.</span></div>
+      </div>
+      <div id="f-won" class="hide">
+        <div class="field"><label>Kazanılan miktar – 1. kalem (ton)</label><input class="in" inputmode="decimal" value="48"><span class="hint">Tamamı alınmadıysa düşürün.</span></div>
+        <div class="field"><label>Anlaşılan birim fiyat (EUR/ton)</label><input class="in" inputmode="decimal" placeholder="690,00"><span class="hint">Fiyat pazarlıkla düştüyse yazın.</span></div>
+        <div class="field"><label>Sipariş referansı</label><input class="in" placeholder="Müşterinin sipariş no"></div>
+      </div>
+      <div id="f-lost" class="hide">
+        <div class="field"><label>Neden kaybettik?</label><select class="in" id="lostSel" onchange="document.getElementById('f-comp').classList.toggle('hide', !(this.value==='p'||this.value==='c'))">
+          <option value="">Seçin</option><option value="p">Fiyat yüksek bulundu</option><option value="c">Rakip aldı</option><option>Termin uzun</option><option>Ürün / ölçü yok</option><option>Ödeme şartları</option><option>Miktar uymadı</option><option>Proje iptal</option><option>Navlun / lojistik</option><option>Belge / uygunluk</option><option>Gümrük önlemi (anti-damping, kota)</option><option>Müşteri cevap vermedi</option><option>Fiyatı biz geri çektik</option><option>Kapasite yok, biz vazgeçtik</option><option>Diğer</option></select></div>
+        <div id="f-comp" class="hide grid2">
+          <div class="field"><label>Rakip menşei</label><select class="in"><option>Çin</option><option>Hindistan</option><option>Mısır</option><option>Yerli rakip</option><option>Avrupa</option><option>Diğer</option></select></div>
+          <div class="field"><label>Rakip fiyatı (EUR/ton)</label><input class="in" inputmode="decimal" placeholder="Örn. 640,00"></div>
+        </div>
+      </div>
+      <div class="field"><label>Not</label><textarea class="in" placeholder="Kısaca ne konuştunuz?"></textarea></div>
+    </div>
+    <div class="sheet-f"><button class="btn ghost" onclick="closeSheets()">Vazgeç</button><button class="btn primary" onclick="closeSheets();toast('Takip kaydedildi. Sonraki takip: 15.11.2026.')">Kaydet</button></div>
+  </div>
+</div>
+
+<!-- ============ SHEET: FİYAT ONAYI İSTE ============ -->
+<div class="overlay" id="sh-appr" role="dialog" aria-modal="true" aria-labelledby="apT">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="apT">Fiyat onayı iste</h2><button class="icon-btn" aria-label="Kapat" onclick="closeSheets()"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-b">
+      <div class="banner warn"><svg class="i"><use href="#i-alert"/></svg><div>1. kalemin fiyatı taban fiyatın altında. Göndermek için müdür onayı gerekir. Teklif taslak olarak kaydedildi.</div></div>
+      <div class="scroll-x"><table class="mini" style="margin-bottom:16px"><thead><tr><th>Kalem</th><th>Sizin fiyat</th><th>Taban</th><th>İskonto</th></tr></thead><tbody><tr><td>1. Galvaniz tel 2,50 mm</td><td class="num">655,00 EUR/t</td><td class="num">669,75</td><td class="num red"><b>%7,1</b></td></tr></tbody></table></div>
+      <div class="field"><label>Neden bu fiyat?</label><textarea class="in" placeholder="Müşteri Çin menşeli 585 USD/t teklif almış"></textarea></div>
+      <div class="field"><label>Rakip bilgisi</label><input class="in" placeholder="Menşe, fiyat, teslim şekli"><span class="hint">Boş bırakabilirsiniz.</span></div>
+    </div>
+    <div class="sheet-f"><button class="btn ghost" onclick="closeSheets()">Sonra</button><button class="btn primary" onclick="closeSheets();toast('Onay isteği müdüre gönderildi.');go('quote')">Onay iste</button></div>
+  </div>
+</div>
+
+<!-- ============ SHEET: REDDET ============ -->
+<div class="overlay" id="sh-rej" role="dialog" aria-modal="true" aria-labelledby="rjT">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="rjT">Fiyatı reddet</h2><button class="icon-btn" aria-label="Kapat" onclick="closeSheets()"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-b">
+      <div class="field"><label>Neden reddediyorsunuz?</label><textarea class="in" placeholder="Örn. En fazla 600 EUR/t'ye inebiliriz."></textarea><span class="hint">Satışçı bu notu görür.</span></div>
+    </div>
+    <div class="sheet-f"><button class="btn ghost" onclick="closeSheets()">Vazgeç</button><button class="btn danger" onclick="closeSheets();decide('ap1','Reddedildi.')">Reddet</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var views = ['login','today','quotes','quote','new','customers','customer','reports','missed','approvals'];
+  var navOf = {today:'today',quotes:'quotes',quote:'quotes',new:'quotes',customers:'customers',customer:'customers',reports:'reports',missed:'reports',approvals:'approvals'};
+  function show(){
+    var v = (location.hash || '#login').slice(1);
+    if (views.indexOf(v) < 0) v = 'today';
+    if (v === 'approvals' && document.body.classList.contains('rep')) { location.hash = '#today'; return; }
+    var isLogin = v === 'login';
+    document.getElementById('app').classList.toggle('hide', isLogin);
+    document.querySelectorAll('.view').forEach(function(s){ s.classList.toggle('hide', s.id !== 'v-' + v); });
+    document.querySelectorAll('[data-nav]').forEach(function(a){ a.classList.toggle('on', a.getAttribute('data-nav') === navOf[v]); a.setAttribute('aria-current', a.getAttribute('data-nav') === navOf[v] ? 'page' : 'false'); });
+    var sec = document.getElementById('v-' + v);
+    document.getElementById('topTitle').textContent = sec && sec.dataset.title ? sec.dataset.title : '';
+    window.scrollTo(0,0);
+  }
+  window.go = function(v){ if (location.hash === '#' + v) show(); else location.hash = '#' + v; };
+  window.setRole = function(r){
+    document.body.classList.toggle('rep', r === 'rep');
+    document.body.classList.toggle('mgr', r === 'mgr');
+    document.getElementById('demoRep').classList.toggle('on', r === 'rep');
+    document.getElementById('demoMgr').classList.toggle('on', r === 'mgr');
+    show();
+  };
+  window.openSheet = function(id){ document.getElementById('sh-' + id).classList.add('open'); };
+  window.closeSheets = function(){ document.querySelectorAll('.overlay').forEach(function(o){ o.classList.remove('open'); }); };
+  var tt;
+  window.toast = function(msg){ var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove('show'); }, 3200); };
+  window.decide = function(id, msg){
+    var c = document.getElementById(id); if (c) c.classList.add('hide');
+    var left = document.querySelectorAll('#ap1:not(.hide), #ap2:not(.hide)').length;
+    document.querySelectorAll('.badge-n.a').forEach(function(b){ b.textContent = left; b.classList.toggle('hide', left === 0); });
+    document.getElementById('apEmpty').classList.toggle('hide', left !== 0);
+    toast(msg);
+  };
+  window.pickOutcome = function(kind){
+    var btn = document.querySelector('#outcomes [data-o="' + kind + '"]'); if (btn) btn.click();
+  };
+  // single-select chip groups
+  document.addEventListener('click', function(e){
+    var chip = e.target.closest('.chip'); if (!chip) return;
+    var group = chip.parentElement;
+    if (group.hasAttribute('data-single') || group.id === 'outcomes') {
+      group.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); c.setAttribute('aria-pressed','false'); });
+      chip.classList.add('on'); chip.setAttribute('aria-pressed','true');
+    }
+    if (group.id === 'outcomes') {
+      var o = chip.getAttribute('data-o');
+      document.getElementById('f-next').classList.toggle('hide', !(o === 'next' || o === 'counter'));
+      document.getElementById('f-counter').classList.toggle('hide', o !== 'counter');
+      document.getElementById('f-won').classList.toggle('hide', o !== 'won');
+      document.getElementById('f-lost').classList.toggle('hide', o !== 'lost');
+    }
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheets(); });
+  document.querySelectorAll('.overlay').forEach(function(o){ o.addEventListener('click', function(e){ if (e.target === o) closeSheets(); }); });
+  window.addEventListener('hashchange', show);
+  if (!location.hash) location.hash = '#login';
+  show();
+})();
+</script>
+</body>
+</html>

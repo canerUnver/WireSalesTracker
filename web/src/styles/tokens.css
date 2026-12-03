@@ -1,0 +1,106 @@
+/* Design tokens (docs/features/web-redesign.md section 1.1). The only place with raw colours and sizes. */
+:root {
+  /* brand and neutrals */
+  --c-brand: #26418f;
+  --c-brand-hover: #1f3678;
+  --c-brand-dark: #1f3678; /* old name, kept until unused */
+  --c-brand-tint: #eef2fa;
+  --c-accent: #2f80ed;
+  --c-ink: #13213c;
+  --c-muted: #50607a;
+  --c-ink-3: #6b7686;
+  --c-bg: #ffffff;
+  --c-canvas: #f7f8fa;
+  --c-surface: #ffffff;
+  --c-on-color: #ffffff; /* text on a filled brand, red, green or dark background */
+  --c-line: #e6e8ec;
+  --c-line-strong: #d5d9e0;
+  --c-input-border: #8a93a1;
+  --c-hover: #f3f5f8;
+  /* meaning */
+  --c-success: #1e7b45;
+  --c-success-soft: #e8f5ee;
+  --c-danger: #d41920;
+  --c-danger-ink: #b3141a;
+  --c-danger-soft: #fdecec;
+  --c-warn: #ffc83d;
+  --c-warn-ink: #7a5300;
+  --c-warn-soft: #fff6db;
+  --c-grey-dot: #7a8599;
+  --c-grey-soft: #eef0f3;
+  --c-accent-soft: #e6f0fd; /* no longer used for badges */
+  --c-overlay: rgba(19, 33, 60, 0.45);
+  --c-disabled-ink: #9aa6b8;
+  /* charts */
+  --chart-won: #2e9e5b;
+  --chart-missed: #d41920;
+  --chart-open: #a3acb9;
+  --chart-neutral: #2f80ed;
+  --chart-track: #eef0f3;
+  --chart-marker: #13213c;
+  /* type */
+  --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fs-title: 22px;
+  --lh-title: 28px;
+  --fs-record: 22px;
+  --fs-h2: 17px;
+  --fs-body: 16px;
+  --fs-form: 16px;
+  --fs-meta: 14px;
+  --fs-small: 14px; /* alias of --fs-meta */
+  --fs-number: 26px;
+  --fs-number-sm: 18px;
+  --fs-tab: 12px;
+  --fs-h1: var(--fs-title);
+  /* spacing, sizes */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --gutter: 16px;
+  --h-control: 44px;
+  --h-control-sm: 44px;
+  --h-input: 48px;
+  --h-row: 64px;
+  --tap: 44px;
+  --h-topbar: 52px;
+  --r-sm: 4px;
+  --radius-control: 6px;
+  --radius: 10px;
+  --shadow-pop: 0 4px 16px rgba(19, 33, 60, 0.12), 0 1px 3px rgba(19, 33, 60, 0.08);
+  --shadow-drawer: -12px 0 32px rgba(19, 33, 60, 0.14);
+  --drawer-w: 480px;
+}
+@media (min-width: 768px) {
+  :root {
+    --fs-record: 24px;
+    --fs-h2: 15px;
+    --fs-body: 14px;
+    --fs-form: 15px;
+    --fs-meta: 13px;
+    --fs-small: 13px;
+    --fs-number: 28px;
+    --fs-number-sm: 20px;
+    --gutter: 32px;
+    --h-control: 36px;
+    --h-control-sm: 32px;
+    --h-input: 40px;
+    --h-row: 44px;
+    --h-topbar: 56px;
+  }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  :root {
+    --h-control: 44px;
+    --h-control-sm: 44px;
+    --h-row: 48px;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --drawer-w: 560px;
+  }
+}

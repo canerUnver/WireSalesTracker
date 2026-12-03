@@ -1,0 +1,45 @@
+/* Bugün focus list (docs/features/web-redesign.md 4). Mobile first; 768 px switches to one-line rows. */
+.page-today{max-width:960px}
+.who-switch{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 12px}
+.who-btn{min-height:var(--tap); padding:0 14px; border:1px solid var(--c-line-strong); border-radius:var(--radius-control); background:var(--c-canvas); color:var(--c-ink); font-weight:500; cursor:pointer}
+.who-btn[aria-pressed="true"]{background:var(--c-brand-tint); border-color:var(--c-brand); color:var(--c-brand-dark); font-weight:600}
+.who-switch select{min-height:var(--tap); width:auto; min-width:0; flex:1 1 180px}
+@media (min-width:768px){.who-btn,.who-switch select{min-height:var(--h-control)} .who-switch select{flex:0 0 220px}}
+.fi-summary{margin:0 0 8px; color:var(--c-muted)}
+.fi-summary .link-btn{text-decoration:none; color:var(--c-ink); font-weight:600; padding:0 2px}
+.fi-summary .link-btn.red{color:var(--c-danger-ink)}
+.fi-summary .link-btn:disabled{color:var(--c-muted); font-weight:400; cursor:default}
+.fg{border-top:1px solid var(--c-line)}
+.fg-title{margin:0; padding:12px 0; font-size:var(--fs-h2)}
+.fg-h{margin:0}
+.fg-btn{display:flex; align-items:center; gap:8px; width:100%; min-height:var(--tap); background:none; border:0; cursor:pointer; color:var(--c-ink); font-size:var(--fs-h2); font-weight:600; text-align:left; padding:0}
+.fg-t{flex:0 1 auto}
+.fi-list{list-style:none; margin:0; padding:0}
+.fi{display:grid; grid-template-columns:minmax(0,1fr) 130px 190px 130px 80px auto; align-items:center; gap:0 12px; min-height:48px; padding:0 4px; border-top:1px solid var(--c-line); cursor:pointer}
+.fi:hover,.fi.sel{background:var(--c-hover)}
+.fi > span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fi .fi-name{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--c-ink); text-decoration:none}
+.fi-amt,.fi-tons{text-align:right}
+.fi-amt{font-weight:600}
+.fi-ink{color:var(--c-ink)}
+.fi-act{display:flex; gap:6px; justify-content:flex-end; overflow:visible !important}
+.fi-hover{display:flex; gap:2px; visibility:hidden}
+.fi:hover .fi-hover,.fi:focus-within .fi-hover{visibility:visible}
+@media (pointer:coarse){.fi-hover{visibility:visible}}
+.fi-old,.fg-old{margin:4px 0 8px}
+.fi-card{border-top:1px solid var(--c-line); padding:8px 0; min-height:72px; list-style:none}
+.fi-card-link{display:block; color:var(--c-ink); text-decoration:none}
+.fi-l1,.fi-l2{display:flex; justify-content:space-between; gap:12px; min-width:0}
+.fi-l1{font-size:16px; font-weight:600}
+.fi-l1 .fi-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+.fi-l1 .num{flex:none}
+.fi-l2{margin-top:2px}
+.fi-l3{display:flex; gap:8px; margin-top:8px}
+.action-list{display:flex; flex-direction:column; gap:8px}
+.queue-saved{background:var(--c-success-soft); color:var(--c-ink); padding:8px 12px; border-radius:var(--radius-control); margin:0 0 12px; font-weight:500}
+.today-team section{margin:0 0 20px}
+.today-team h2{font-size:var(--fs-h2); margin:0 0 8px}
+@media (max-width:1023px){
+  .fi{grid-template-columns:minmax(0,1fr) 190px 120px auto}
+  .fi .fi-no,.fi .fi-tons{display:none}
+}

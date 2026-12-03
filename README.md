@@ -23,16 +23,13 @@ flowchart LR
     U([User]) -->|/spec idea| M[Main session<br/>orchestrator]
     M -->|loads| S1[[sales-spec skill]]
     M -->|loads| S2[[sales-ux skill]]
-    M -->|review request| D[domain-expert<br/>Opus · read-only]
-    D -->|findings ≤ 250 words| M
+    M <-->|review| D["domain-expert<br/>Opus · read-only<br/><i>findings ≤ 250 words</i>"]
     M -->|spec file| U
     U -->|/build spec| M
-    M -->|large backend work| B[developer<br/>Sonnet]
-    M -->|large web work| F[frontend-developer<br/>Sonnet]
+    M <-->|large backend work| B["developer<br/>Sonnet<br/><i>report ≤ 300 words</i>"]
+    M <-->|large web work| F["frontend-developer<br/>Sonnet<br/><i>report ≤ 300 words</i>"]
     B -. preloads .-> S3[[sales-backend skill]]
     F -. preloads .-> S4[[sales-web + sales-ux]]
-    B -->|report ≤ 300 words| M
-    F -->|report ≤ 300 words| M
     M -->|runs tests, checks screens,<br/>ticks acceptance criteria| U
 ```
 
